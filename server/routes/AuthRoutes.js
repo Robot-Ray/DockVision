@@ -60,10 +60,10 @@ function isStrongPassword(value) {
  * Session-only cookies intentionally omit maxAge so browsers discard them when
  * the browser session ends.
  */
-function setSessionCookie(res, sessionToken, isPersistent) {
+function setSessionCookie(res, sessionToken, isPersistent, secure = false) {
   const options = {
     httpOnly: true,
-    secure: false,
+    secure,
     sameSite: "lax",
   };
 
@@ -78,7 +78,7 @@ function setSessionCookie(res, sessionToken, isPersistent) {
  * Build the auth router against the shared database connection used by the
  * main backend entry point.
  */
-module.exports = function authRoutes(db, { deletionService } = {}) {
+module.exports = function authRoutes(db, { deletionService, secureCookies = false } = {}) {
   if (!db || typeof db.query !== "function") {
     throw new Error(
       "AuthRoutes requires a database pool/client object with a query() method."
@@ -127,7 +127,7 @@ module.exports = function authRoutes(db, { deletionService } = {}) {
       );
 
       if (sessionExtensionResult.rowCount > 0) {
-        setSessionCookie(res, token, sessionExtensionResult.rows[0].is_persistent);
+        setSessionCookie(res, token, sessionExtensionResult.rows[0].is_persistent, secureCookies);
       }
 
       // Read the current authenticated user after any cleanup or renewal.
@@ -249,7 +249,7 @@ module.exports = function authRoutes(db, { deletionService } = {}) {
         );
 
         await client.query("COMMIT");
-        setSessionCookie(res, sessionToken, true);
+        setSessionCookie(res, sessionToken, true, secureCookies);
         return res.status(201).json({ user });
       } catch (error) {
         await client.query("ROLLBACK").catch(() => {});
@@ -393,7 +393,7 @@ module.exports = function authRoutes(db, { deletionService } = {}) {
         [user.user_id, sessionToken, rememberMe]
       );
 
-      setSessionCookie(res, sessionToken, rememberMe);
+      setSessionCookie(res, sessionToken, rememberMe, secureCookies);
 
       return res.json({
         user: {
@@ -419,7 +419,7 @@ module.exports = function authRoutes(db, { deletionService } = {}) {
         await db.query("DELETE FROM sessions WHERE session_token = $1", [token]);
       }
 
-      res.clearCookie("session_token");
+      res.clearCookie("session_token", { httpOnly: true, secure: secureCookies, sameSite: "lax" });
       return res.status(204).send();
     } catch (error) {
       console.error("LOGOUT SERVER ERROR:", error);
