@@ -1,5 +1,16 @@
 # Unified launch admission (Ticket 3)
 
+Remote-command preview completion is specified in
+[`remote-command-transport.md`](remote-command-transport.md#terminal-summary-reconciliation).
+Cloud queueing is not local admission. A proven terminal summary changes a remote
+command from `admitted` to `finished` and releases its cloud device slot without
+changing its admission receipt, local run state, or active pointer. Indeterminate
+commands remain blocking. This preview does not enable normal cloud run routes
+or imply that result artifacts have been transferred by the legacy completion API.
+The opted-in review runtime now uploads a bounded immutable output manifest before
+terminal acknowledgement; observation/cancellation/download behavior and migration
+007 are defined in [remote review checklist](remote-review-checklist.md).
+
 ## Scope and entry points
 
 **Restricted cloud staging:** `server/cloud/index.js` does not use local execution.
@@ -11,6 +22,21 @@ No task is accepted, no VM is started, and no cloud-local history is fabricated.
 This is not a readiness response and the client must not automatically retry it.
 Local startup and the admission contract below remain unchanged. See
 [Azure staging](azure-staging.md) for deployment scope and restrictions.
+
+The development PC connector can report read-only guest diagnostics over the
+device heartbeat protocol (see [device pairing](device-pairing.md)). These are
+informational snapshots, not admission responses or commands. Background probes
+never start a VM or supervisor; they do not change the HTTP 503 cloud execution
+boundary or the local admission behavior below.
+
+The separate [development remote command API](remote-command-transport.md) uses
+HTTP 202 for cloud queueing, never as the existing local admission response. Its
+opt-in runtime holds execution ownership, uses deterministic `run-command-<UUID>`
+IDs, and passes server-derived owner/command identity to local admission. Identity
+is persisted in metadata and the first active pointer before publication. Duplicate
+commands reconcile durable receipts/pointer evidence rather than invoking launch
+again. A command ID collision preserves the existing run folder. Normal local
+launch IDs, validation, and publication commit semantics remain unchanged.
 
 `POST /api/runs/start` and the compatibility URLs `/api/runs/start2` and
 `/api/docker/start-smoke` delegate to the same service. All require the handbook

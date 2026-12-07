@@ -30,8 +30,8 @@ function createLocalExecution({
   const getArtifact = createLocalArtifactAccess(store.resolveRunFilePathForOwner);
 
   return {
-    async launch(input, { ownerUserId } = {}) {
-      const accepted = await admit(input, { ownerUserId });
+    async launch(input, { ownerUserId, remoteCommand } = {}) {
+      const accepted = await admit(input, { ownerUserId, ...(remoteCommand ? { remoteCommand } : {}) });
       // Admission is durable before supervision begins. A monitoring failure must
       // not turn an accepted request into an apparent failed/duplicatable launch.
       void Promise.resolve().then(() => supervise(accepted.runId)).catch((error) => {

@@ -6,6 +6,11 @@ as any development backend or another supervisor. Updated composition roots use 
 cooperative process-lifetime ownership guard, but older processes and direct
 adapter users bypass it. See [ownership review](../../docs/execution-ownership.md).
 
+The default entry point above is unchanged. An explicit `remote.yml` override now
+selects the consented remote runtime with private credential/journal mounts; see
+[remote review checklist](../../docs/remote-review-checklist.md). It is not an
+installer or accepted distribution, and is never enabled by the base Compose file.
+
 ## Maintainer build and isolated validation
 
 From the repository root, with Docker Desktop running Linux x64 containers:

@@ -1,0 +1,9 @@
+.devices-page { max-width: 780px; margin: 2rem auto; padding: 1.5rem; background: white; color: #172b4d; }
+.devices-page form, .devices-page section { display: grid; gap: 0.75rem; margin: 1.5rem 0; }
+.devices-page input, .devices-page button { padding: 0.65rem; font: inherit; }
+.devices-page li { margin: 1rem 0; }
+.devices-page li button { margin-left: 1rem; }
+.devices-page [role="alert"] { color: #b42318; }
+.remote-runs select, .remote-runs textarea { padding: 0.65rem; font: inherit; max-width: 100%; }
+.remote-runs pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; }
+.remote-runs li { overflow-wrap: anywhere; }

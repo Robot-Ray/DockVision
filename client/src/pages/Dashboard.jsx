@@ -828,6 +828,7 @@ const Dashboard = () => {
             {!readiness.checking && !isSystemReady && (
               <div className="readiness-alert">
                 <strong>Start Run Disabled: </strong>
+                {readiness.executionNotConfigured && <><a href="/devices">Manage your execution PCs. </a><a href="/remote-runs">Open remote run workspace. </a></>}
                 {readiness.executionNotConfigured &&
                   "PC execution is not connected in this staging release. No command was queued."}
                 {!readiness.backend && "Backend is offline. "}

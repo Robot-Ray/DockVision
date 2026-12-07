@@ -40,6 +40,13 @@ disk, live shared directory, Docker socket, cloud device transport, or pairing.
 
 ## Required cloud settings
 
+Remote-review changes require separately reviewed migrations 003 through 007
+before the new device command SQL is used. The default-off
+`DOCKVISION_REMOTE_COMMANDS_PREVIEW=1` enables only the separate `/remote-runs`
+workspace API, not the normal cloud `/api/runs` routes. See
+[remote review checklist](remote-review-checklist.md) for limits, rollback and
+manual acceptance. Do not enable it as part of an unattended code deployment.
+
 Use Azure application settings or approved secret references, never committed files
 or `VITE_*` variables for secrets. The cloud entry point does not load local `.env`.
 

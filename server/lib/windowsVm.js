@@ -46,12 +46,13 @@ function normalizeDockerError(error, fallbackMessage) {
   return stderr || stdout || message || fallbackMessage;
 }
 
-async function runDockerCommand(args) {
+async function runDockerCommand(args, options = {}) {
   try {
     return await execFileAsync("docker", args, {
       cwd: WINDOWS_VM_ROOT,
       windowsHide: true,
       maxBuffer: 1024 * 1024,
+      ...options,
     });
   } catch (error) {
     const nextError = new Error(
@@ -106,7 +107,7 @@ async function syncWindowsVmRuntimeManifest() {
   return manifest;
 }
 
-async function getWindowsVmContainerId() {
+async function getWindowsVmContainerId(options) {
   const { stdout } = await runDockerCommand([
     "compose",
     "-f",
@@ -114,12 +115,12 @@ async function getWindowsVmContainerId() {
     "ps",
     "-q",
     WINDOWS_VM_SERVICE_NAME,
-  ]);
+  ], options);
 
   return stdout.trim() || null;
 }
 
-async function inspectWindowsVmContainer(containerReference) {
+async function inspectWindowsVmContainer(containerReference, options) {
   if (!containerReference) {
     return null;
   }
@@ -129,21 +130,21 @@ async function inspectWindowsVmContainer(containerReference) {
     containerReference,
     "--format",
     "{{json .State}}",
-  ]);
+  ], options);
 
   const normalizedValue = stdout.trim();
   return normalizedValue ? JSON.parse(normalizedValue) : null;
 }
 
-async function getWindowsVmStatus() {
+async function getWindowsVmStatus({ readOnly = false } = {}) {
   // Status calls should stay informative even when Docker itself is the problem,
   // so readiness polling receives a structured "docker-error" state instead of
   // a generic 500 whenever we can classify the failure locally.
-  const runtime = await syncWindowsVmRuntimeManifest();
+  const runtime = readOnly ? null : await syncWindowsVmRuntimeManifest();
 
   let containerId = null;
   try {
-    containerId = await getWindowsVmContainerId();
+    containerId = await getWindowsVmContainerId(readOnly ? { timeout: 10000 } : undefined);
   } catch (error) {
     return {
       available: false,
@@ -176,7 +177,7 @@ async function getWindowsVmStatus() {
     };
   }
 
-  const state = await inspectWindowsVmContainer(containerId);
+  const state = await inspectWindowsVmContainer(containerId, readOnly ? { timeout: 10000 } : undefined);
   const status = String(state?.Status || "unknown").toLowerCase();
 
   return {

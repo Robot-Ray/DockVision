@@ -3,6 +3,7 @@ const path = require("path");
 const { randomBytes } = require("crypto");
 const { LaunchError } = require("./launchRequest");
 const { publishPointer } = require("./publishPointer");
+const { COMMAND_ID } = require("./remoteCommand");
 
 const DEFAULT_SHARED_ROOT = process.env.DOCKVISION_SHARED_ROOT
   ? path.resolve(process.env.DOCKVISION_SHARED_ROOT)
@@ -109,13 +110,16 @@ function createLaunchStore({ sharedRoot = DEFAULT_SHARED_ROOT, io = fs } = {}) {
     error.activeRunId = pointer.runId;
     throw error;
   }
-  async function publish(request, containerId, ownerUserId) {
+  async function publish(request, containerId, ownerUserId, remoteCommand) {
     if (ownerUserId === undefined || ownerUserId === null) {
       throw new LaunchError(401, "NOT_AUTHENTICATED", "Authentication is required.");
     }
     // Keep IDs compact while retaining enough random entropy to avoid collisions
     // between launches created during the same millisecond.
-    const runId = `run-${Date.now()}-${randomBytes(3).toString("hex")}`;
+    if (remoteCommand && (!COMMAND_ID.test(remoteCommand.commandId) || !/^[a-f0-9]{64}$/.test(remoteCommand.requestHash))) {
+      throw new LaunchError(400, "INVALID_COMMAND_ID", "Invalid remote command identity.");
+    }
+    const runId = remoteCommand ? `run-command-${remoteCommand.commandId}` : `run-${Date.now()}-${randomBytes(3).toString("hex")}`;
     const taskId = `${runId}-task`;
     const createdUtc = new Date().toISOString();
     const runRoot = path.join(root, "runs", runId);
@@ -137,6 +141,7 @@ function createLaunchStore({ sharedRoot = DEFAULT_SHARED_ROOT, io = fs } = {}) {
       } : request.plan,
     };
     const meta = {
+      ...(remoteCommand ? { remoteCommand } : {}),
       runId, taskId, ownerUserId, testName: request.testName, executionMode: request.executionMode,
       taskType: task.taskType, status: "queued", createdUtc, updatedUtc: createdUtc,
       startedUtc: null, finishedUtc: null, containerId, runOptions: request.runOptions,
@@ -163,6 +168,7 @@ function createLaunchStore({ sharedRoot = DEFAULT_SHARED_ROOT, io = fs } = {}) {
     // follows these paths verbatim, so screenshots and results must never point
     // at the run-level folders when execution is supervised by iteration.
     const pointer = {
+      ...(remoteCommand ? { remoteCommand, ownerUserId } : {}),
       runId, iterationNumber, createdUtc, updatedUtc: createdUtc,
       channel: {
         taskPath: `runs/${runId}/iterations/${iterationNumber}/task.json`,
@@ -173,9 +179,13 @@ function createLaunchStore({ sharedRoot = DEFAULT_SHARED_ROOT, io = fs } = {}) {
       },
     };
     const writeJson = (file, data) => io.writeFile(file, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+    let createdRun = false;
     try {
       await io.mkdir(activeRoot, { recursive: true });
-      await io.mkdir(runRoot, { recursive: true });
+      await io.mkdir(path.join(root, "runs"), { recursive: true });
+      // Never overwrite or remove a previous command's deterministic run folder.
+      await io.mkdir(runRoot);
+      createdRun = true;
       for (const directory of ["logs", "screenshots", "artifacts", "scripts"]) {
         await io.mkdir(path.join(runRoot, directory));
       }
@@ -199,8 +209,10 @@ function createLaunchStore({ sharedRoot = DEFAULT_SHARED_ROOT, io = fs } = {}) {
       // Same-directory rename is the publication commit point. Never unlink the old pointer first.
       await publishPointer(temporaryPointer, pointerPath, { io });
     } catch (error) {
-      await io.rm(temporaryPointer, { force: true }).catch(() => {});
-      await io.rm(runRoot, { recursive: true, force: true }).catch(() => {});
+      if (createdRun) {
+        await io.rm(temporaryPointer, { force: true }).catch(() => {});
+        await io.rm(runRoot, { recursive: true, force: true }).catch(() => {});
+      }
       throw error;
     }
     return { runId, containerId };

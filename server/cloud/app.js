@@ -1,6 +1,7 @@
 const express = require("express");
 const { createHash, timingSafeEqual } = require("node:crypto");
 const { createApp } = require("../app");
+const { createDeviceRouters } = require("./devices");
 
 const UNAVAILABLE = {
   success: false, code: "EXECUTION_NOT_CONFIGURED",
@@ -8,10 +9,21 @@ const UNAVAILABLE = {
   fieldErrors: [],
 };
 
-function createCloudApp({ db, configuration, frontendRoot, mail } = {}) {
+function createCloudApp({ db, configuration, frontendRoot, mail, deviceStore, commandStore, observationStore } = {}) {
   if (!configuration?.origin || !configuration?.stagingPassword) throw new Error("Cloud configuration is required.");
   const app = express();
   app.disable("x-powered-by");
+  const devices = createDeviceRouters({ db, store: deviceStore, commandStore, observationStore, commandsEnabled: configuration.remoteCommandsEnabled === true });
+  // Exact device routes have separate authentication, never browser sessions.
+  app.use("/api/device-agent", (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    if (req.method === "POST" && (["/pair", "/heartbeat", "/commands/poll", "/commands/acknowledge",
+      "/commands/pending-completions", "/commands/complete", "/commands/sync"].includes(req.path) ||
+      /^\/commands\/[0-9a-f-]{36}\/artifacts\/file-[0-9]{1,3}\.(json|txt|log|png|jpg|jpeg|zip|csv)$/.test(req.path))) {
+      return devices.agent(req, res, next);
+    }
+    return next();
+  });
   const digest = (value) => createHash("sha256").update(value).digest();
   const expected = digest(`staging:${configuration.stagingPassword}`);
   app.use((req, res, next) => {
@@ -34,6 +46,7 @@ function createCloudApp({ db, configuration, frontendRoot, mail } = {}) {
     return next();
   });
   // Block before body parsing, authentication changes, or account-deletion jobs.
+  app.use("/api/devices", devices.browser);
   // These routes must not appear to operate on an empty cloud-local run store.
   app.use([
     "/api/runs", "/api/docker", "/api/windows-vm", "/api/storage",

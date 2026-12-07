@@ -25,7 +25,7 @@ jobs:
       - run: npm run test:task-plan
       - run: node --test e2e/DOCKV-335/account-deletion.test.js
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test e2e/run-preparation.spec.js
+      - run: npx playwright test e2e/run-preparation.spec.js e2e/devices.spec.js e2e/remote-runs.spec.js
       - run: npm run build -w client
         env:
           VITE_API_BASE_URL: ''

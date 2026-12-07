@@ -21,6 +21,8 @@ function readCloudConfiguration(env = process.env) {
   return {
     origin: origin.origin,
     stagingPassword: env.DOCKVISION_STAGING_PASSWORD,
+    // Development API only. Normal run routes remain blocked regardless.
+    remoteCommandsEnabled: env.DOCKVISION_REMOTE_COMMANDS_PREVIEW === "1",
     port,
     database: {
       host: env.DB_HOST, database: env.DB_NAME, user: env.DB_USER,

@@ -35,6 +35,8 @@ test("cloud configuration requires restricted HTTPS staging and verified databas
   assert.equal(config.origin, settings.DOCKVISION_PUBLIC_ORIGIN);
   assert.deepEqual(config.database.ssl, { rejectUnauthorized: true });
   assert.equal(config.port, 8080);
+  assert.equal(config.remoteCommandsEnabled, false);
+  assert.equal(readCloudConfiguration({ ...settings, DOCKVISION_REMOTE_COMMANDS_PREVIEW: "1" }).remoteCommandsEnabled, true);
   for (const change of [
     { DOCKVISION_PUBLIC_ORIGIN: "http://staging.example.com" },
     { DOCKVISION_PUBLIC_ORIGIN: "https://user:pass@staging.example.com" },

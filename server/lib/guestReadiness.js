@@ -35,7 +35,7 @@ async function readPreparationStatus({ sharedRoot, io, containerStarted }) {
   return status;
 }
 
-function createGuestReadiness({ sharedRoot = DEFAULT_SHARED_ROOT, getStatus = getWindowsVmStatus, ensureRunning = ensureWindowsVmRunning, io = fs, now = Date.now } = {}) {
+function createGuestReadiness({ sharedRoot = DEFAULT_SHARED_ROOT, getStatus = getWindowsVmStatus, ensureRunning = ensureWindowsVmRunning, io = fs, now = Date.now, allowStart = true } = {}) {
   return async function checkGuestReadiness() {
     let status;
     try {
@@ -44,6 +44,9 @@ function createGuestReadiness({ sharedRoot = DEFAULT_SHARED_ROOT, getStatus = ge
       throw new LaunchError(409, "GUEST_UNAVAILABLE", "Cannot check the Windows guest. Check Docker and start the VM before retrying.");
     }
     if (!status.running || !status.containerId) {
+      if (!allowStart) {
+        throw new LaunchError(409, "GUEST_NOT_READY", "The Windows VM is not running. Background checks do not start it.");
+      }
       try {
         await ensureRunning();
       } catch (error) {
