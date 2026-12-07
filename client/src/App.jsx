@@ -12,6 +12,8 @@ import SetNewPassword from "./pages/SetNewPassword.jsx";
 import Login from "./components/LoginContainer.jsx";
 import CreateATask from "./pages/Create-a-task.jsx";
 import Profile from "./pages/Profile.jsx";
+import Devices from "./pages/Devices.jsx";
+import RemoteRuns from "./pages/RemoteRuns.jsx";
 
 /**
  * Central router.
@@ -43,6 +45,8 @@ function App() {
         <Route path="/reset-password" element={<SetNewPassword />} />
         <Route path="/create-a-task" element={<CreateATask />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/devices" element={<Devices />} />
+        <Route path="/remote-runs" element={<RemoteRuns />} />
       </Routes>
     </Router>
   );

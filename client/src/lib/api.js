@@ -118,3 +118,41 @@ export async function getWindowsVmStatus() {
 
 // Preserve the previous helper name while callers migrate to the real intent.
 export const startSmokeContainer = startTestRun;
+
+export async function getDevices({ signal } = {}) {
+  return parseJson(await fetch(`${API_BASE}/api/devices`, { credentials: "include", signal }));
+}
+
+export async function createPairing(deviceName) {
+  return parseJson(await fetch(`${API_BASE}/api/devices/pairings`, {
+    method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ deviceName }),
+  }));
+}
+
+export async function revokeDevice(deviceId) {
+  return parseJson(await fetch(`${API_BASE}/api/devices/${encodeURIComponent(deviceId)}`, {
+    method: "DELETE", credentials: "include",
+  }));
+}
+
+export async function listRemoteCommands(deviceId, { signal } = {}) {
+  return parseJson(await fetch(`${API_BASE}/api/devices/${encodeURIComponent(deviceId)}/commands`, { credentials: "include", signal }));
+}
+
+export async function submitRemoteCommand(deviceId, commandId, request, { signal } = {}) {
+  return parseJson(await fetch(`${API_BASE}/api/devices/${encodeURIComponent(deviceId)}/commands`, {
+    method: "POST", credentials: "include", signal, headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ commandId, request }),
+  }));
+}
+
+export async function cancelRemoteCommand(deviceId, commandId, { signal } = {}) {
+  return parseJson(await fetch(`${API_BASE}/api/devices/${encodeURIComponent(deviceId)}/commands/${encodeURIComponent(commandId)}/cancel`, {
+    method: "POST", credentials: "include", signal, headers: { "Content-Type": "application/json" }, body: "{}",
+  }));
+}
+
+export function remoteArtifactUrl(deviceId, commandId, name) {
+  return `${API_BASE}/api/devices/${encodeURIComponent(deviceId)}/commands/${encodeURIComponent(commandId)}/artifacts/${encodeURIComponent(name)}`;
+}

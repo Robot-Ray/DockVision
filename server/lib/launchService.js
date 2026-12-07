@@ -7,7 +7,7 @@ const { createGuestReadiness } = require("./guestReadiness");
 const admissions = new Map();
 
 function createLaunchService({ store = createLaunchStore(), readiness = createGuestReadiness({ sharedRoot: store.sharedRoot }), validate = validateLaunchRequest, beforePublish = async () => {}, assertOwnerCanLaunch = async () => {} } = {}) {
-  return async function launch(input, { ownerUserId } = {}) {
+  return async function launch(input, { ownerUserId, remoteCommand } = {}) {
     const request = validate(input);
     if (ownerUserId === undefined || ownerUserId === null) {
       throw new LaunchError(401, "NOT_AUTHENTICATED", "Authentication is required.");
@@ -22,7 +22,7 @@ function createLaunchService({ store = createLaunchStore(), readiness = createGu
         throw new LaunchError(409, "GUEST_NOT_READY", "Guest readiness did not resolve a container ID.");
       }
       await beforePublish();
-      return store.publish(request, guest.containerId, ownerUserId);
+      return store.publish(request, guest.containerId, ownerUserId, remoteCommand);
     });
     admissions.set(key, pending);
     try {

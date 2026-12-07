@@ -1,0 +1,20 @@
+# Explicit review opt-in: overlay compose.yml; no automatic restart or VM start.
+services:
+  execution:
+    command: ["node", "server/execution/remoteService.js"]
+    environment:
+      DOCKVISION_REMOTE_EXECUTION_CONSENT: ${DOCKVISION_REMOTE_EXECUTION_CONSENT:?Explicit paired-account execution consent required}
+      DOCKVISION_CONNECTION_FILE: /private/connection.json
+      DOCKVISION_COMMAND_JOURNAL_ROOT: /private/commands
+    volumes:
+      - type: bind
+        source: ${DOCKVISION_CONNECTION_SOURCE:?Existing private connection file required}
+        target: /private/connection.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DOCKVISION_COMMAND_JOURNAL_SOURCE:?Existing private command journal directory required}
+        target: /private/commands
+        bind:
+          create_host_path: false
