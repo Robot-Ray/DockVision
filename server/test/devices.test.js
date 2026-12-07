@@ -11,13 +11,13 @@ const pairingToken = "a".repeat(43);
 const credential = "b".repeat(43);
 const deviceId = "cf8d338a-f66d-4aad-a28e-d48cb7c03c3a";
 
-async function serve(t) {
+async function serve(t, commandsEnabled = false) {
   let consumed = false;
   let revoked = false;
   const owners = [];
   const reports = [];
   const app = createCloudApp({
-    configuration: { origin, stagingPassword: password },
+    configuration: { origin, stagingPassword: password, remoteCommandsEnabled: commandsEnabled },
     db: { async query(sql, args) {
       assert.match(sql, /FROM sessions/);
       return { rows: args[0] === "session-fixture" ? [{ user_id: 7, deletion_status: "active" }] : [] };
@@ -51,6 +51,17 @@ async function serve(t) {
 }
 
 const browserHeaders = { authorization: basic, cookie: "session_token=session-fixture", origin };
+
+test("authenticated PC listing reports transport capability without enabling legacy launch", async (t) => {
+  for (const enabled of [false, true]) {
+    const { request } = await serve(t, enabled);
+    const response = await request("/api/devices", "GET", undefined, browserHeaders);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).remoteCommandsEnabled, enabled);
+    assert.equal((await request("/api/devices", "GET", undefined, { authorization: basic })).status, 401);
+    assert.equal((await request("/api/runs/start", "POST", {}, browserHeaders)).status, 503);
+  }
+});
 
 test("device pairing requires browser gate, same origin and active session", async (t) => {
   const { request, owners } = await serve(t);

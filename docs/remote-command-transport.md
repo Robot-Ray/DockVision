@@ -22,7 +22,8 @@ review. No migration has been applied to staging by implementation tests.
 
 The cloud development API is enabled only with
 `DOCKVISION_REMOTE_COMMANDS_PREVIEW=1`. Keep restricted staging access and HTTPS.
-This flag does not enable `/api/runs/start` or the normal dashboard launch flow.
+This flag does not enable `/api/runs/start`. The hosted Dashboard now presents the
+remote workspace and its guarded command API instead of the local launch flow.
 
 The opt-in local entry point is `server/execution/remoteService.js`. It requires
 `DOCKVISION_REMOTE_EXECUTION_CONSENT=ALLOW_PAIRED_ACCOUNT_TESTS`, an existing paired
@@ -54,7 +55,8 @@ Browser routes retain Basic staging access, active session, and same-origin writ
 The client must generate and preserve command identity before submission. A lost
 submission response must not cause a replacement command with a new ID. Repeating
 the same ID and identical input returns its existing record; changed input conflicts.
-The UI does not yet implement this workflow.
+The remote workspace (also used by the hosted Dashboard) persists identity before
+submission and reconciles uncertain outcomes read-only.
 
 Exact agent POST routes bypass browser Basic auth but require the paired credential:
 

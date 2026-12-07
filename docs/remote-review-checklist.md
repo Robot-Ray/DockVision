@@ -7,6 +7,19 @@ are reviewed. The normal `/api/runs` routes remain HTTP 503 in cloud mode.
 
 ## What's available
 
+- Hosted `/dashboard` detects the cloud-local execution restriction and presents
+  the same remote workspace as `/remote-runs`, not a second launch implementation.
+  Local backends retain their existing Dashboard/Confirmation flow. Uploaded
+  configuration/runner text, mode, settings and selected PC survive navigation and
+  refresh in this tab; execution consent does not. Browser storage failures are
+  surfaced. No cloud-local Docker or Windows status is presented as PC detection.
+- The authenticated device list includes `remoteCommandsEnabled` reflecting the
+  server preview flag. Absent/false capability, failed diagnostic/history refresh,
+  or a refresh exceeding 15 seconds blocks new submission. Docker/guest labels
+  reflect the selected PC's diagnostic code, not independent live probes; unknown
+  and offline snapshots never establish readiness. The server still rechecks
+  ownership, heartbeat freshness, readiness and the unresolved-command slot.
+
 - `/devices`: account-owned pairing/revocation; `/remote-runs`: device selection,
   built-in/custom inputs, explicit PC consent, bounded options, command history,
   observation timestamps, cancellation and authenticated output downloads.
@@ -121,6 +134,25 @@ Use a disposable account, isolated reviewed DB/share and a second Windows PC:
 
 Until these, installer security, abuse/retention controls, remote cleanup and
 second-PC acceptance pass, retain restricted-preview labels and deployment gates.
+
+### Hosted Dashboard acceptance after deployment
+
+1. Confirm the intended deployment version, numbered migrations 003–007, restricted
+   account access and explicit server preview opt-in. Merging code does not apply
+   migrations or configure the execution PC. Do not bypass a disabled capability.
+2. Pair the PC through `/devices` following `device-pairing.md`; verify private
+   credential ACLs and the existing disk/share mapping before starting the opted-in
+   execution service. Start the guest locally through the established launcher;
+   browser polling never starts Docker or Windows.
+3. On `/dashboard`, select that PC. Verify Docker unavailable, guest not running,
+   preparation/agent-not-ready and ready reports against the actual local state.
+   Do not diagnose a second PC from the Azure host's Docker state.
+4. With disposable authorized inputs, verify settings and exact custom source
+   survive refresh, consent must be renewed, and one deliberate queue action
+   produces one command. Verify real guest execution, terminal outputs, cancellation
+   and disconnect/restart using the acceptance checklist above.
+
+Browser fixture tests verify the UI contract only, not these live operational steps.
 
 ## Isolated verification of this candidate
 
