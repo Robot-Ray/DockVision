@@ -101,7 +101,7 @@ function createDeviceRouters({ db, store = createDeviceStore(db), commandsEnable
     return res.status(201).json({ success: true, ...pairing });
   }));
   browser.get("/", wrap(async (req, res) => {
-    res.json({ success: true, devices: await store.list(req.auth.userId) });
+    res.json({ success: true, remoteCommandsEnabled: commandsEnabled === true, devices: await store.list(req.auth.userId) });
   }));
   browser.delete("/:deviceId", wrap(async (req, res) => {
     if (!UUID_PATTERN.test(req.params.deviceId) || !(await store.revoke(req.auth.userId, req.params.deviceId))) {

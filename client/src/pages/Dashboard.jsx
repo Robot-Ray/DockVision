@@ -11,6 +11,7 @@ import RunInstructions from "../components/RunInstructions.jsx";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { deleteRun } from "../lib/api";
+import RemoteRuns from "./RemoteRuns";
 
 /**
  * The dashboard owns two pieces of transient user state:
@@ -133,6 +134,7 @@ const Dashboard = () => {
   const configFileInputRef = useRef(null);
   const runnerFileInputRef = useRef(null);
   const deleteConfirmationInputRef = useRef(null);
+  const remoteExecution = useRef(false);
 
   const [testName, setTestName] = useState("");
   // Runner name is display metadata; runner content is the source the backend
@@ -321,6 +323,7 @@ const Dashboard = () => {
   }
 
   async function checkReadiness() {
+    if (remoteExecution.current) return;
     try {
       // Poll each subsystem independently so the UI can explain whether the
       // problem is backend availability, Docker reachability, disk space, or
@@ -344,6 +347,7 @@ const Dashboard = () => {
       );
       const executionNotConfigured = [dockerData, storageData, windowsVmData]
         .some((data) => data?.code === "EXECUTION_NOT_CONFIGURED");
+      remoteExecution.current = executionNotConfigured;
 
       if (healthRes.ok) {
         const healthData = await healthRes.json();
@@ -700,6 +704,10 @@ const Dashboard = () => {
         </main>
       </>
     );
+  }
+
+  if (readiness.executionNotConfigured) {
+    return <><Navigation /><RemoteRuns embedded /></>;
   }
 
   return (

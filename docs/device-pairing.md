@@ -5,9 +5,10 @@
 This implements account-owned, one-time pairing, device listing/revocation, and
 outbound connectivity and read-only guest diagnostics. Pairing and `connect` do
 **not** deliver launch commands or start a VM. The separate explicitly opted-in
-runtime and `/remote-runs` workspace now support bounded remote review; see the
-[remote review checklist](remote-review-checklist.md). The normal dashboard launch
-remains local-only. A connected PC is not a ready guest.
+runtime and workspace support bounded remote review; see the
+[remote review checklist](remote-review-checklist.md). The dashboard
+uses the remote workspace in cloud mode and the existing local flow on a local
+backend. A connected PC is not a ready guest.
 
 This is developer preview functionality, not the downloadable local-service release.
 Do not announce complete remote execution or distribute credentials with a package.

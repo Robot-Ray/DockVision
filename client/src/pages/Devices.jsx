@@ -44,7 +44,7 @@ export default function Devices() {
       <Link to="/dashboard">Back to dashboard</Link>
       <h1>Your execution PCs</h1>
       <p>Pair only a Windows PC you control. Connectivity does not mean Docker or the guest is ready.</p>
-      <p><strong>Preview:</strong> use the <Link to="/remote-runs">remote run workspace</Link> only with the opted-in execution service. Normal dashboard launch remains local-only.</p>
+      <p><strong>Preview:</strong> the hosted dashboard and <Link to="/remote-runs">remote run workspace</Link> require the opted-in execution service on your PC. Pairing alone does not start Docker or Windows.</p>
       {error && <p role="alert">{error} <Link to="/login">Sign in</Link></p>}
       <form onSubmit={(event) => {
         event.preventDefault();
