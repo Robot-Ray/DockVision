@@ -2,6 +2,7 @@ const { test, expect } = require("@playwright/test");
 const deviceId = "c9f05023-87cf-4049-a2cd-a6b52d5cfb1d";
 
 async function setup(page, { lost = false, ready = true } = {}) {
+  await page.clock.install();
   const commands = [];
   const submitted = [];
   await page.route("**/api/devices**", async (route) => {
@@ -41,6 +42,7 @@ test("remote workspace queues once, preserves original input and distinguishes c
   expect(submitted).toHaveLength(1);
   expect(submitted[0].request.configContent).toBe('{"fixture":true}\r\n');
   expect(submitted[0].request).not.toHaveProperty("runnerScriptContent");
+  await page.clock.runFor(6000);
   await expect(page.getByText("Remote sample", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Request cancellation" }).click();
   await expect(page.getByRole("status")).toContainText("work may still be running");
@@ -65,6 +67,7 @@ test("offline PC cannot queue, and terminal artifacts appear as authenticated do
   commands.push({ command_id: "fixture", state: "finished", test_name: "Finished sample",
     terminal_summary: { status: "completed", totalIterations: 1, completedIterations: 1 },
     observation: { artifacts: [{ name: "file-0.json", label: "iterations/1/result.json", bytes: 30 }] } });
+  await page.clock.runFor(6000);
   await expect(page.getByRole("link", { name: "iterations/1/result.json (30 bytes)" })).toHaveAttribute("href", `/api/devices/${deviceId}/commands/fixture/artifacts/file-0.json`);
   await expect(page.getByRole("button", { name: "Request cancellation" })).toHaveCount(0);
 });
