@@ -75,6 +75,9 @@ test("hosted ticket endpoint requires session and same origin and uses server ac
   t.after(() => { if (old === undefined) delete process.env.DOCKVISION_LOCAL_SIGNING_KEY; else process.env.DOCKVISION_LOCAL_SIGNING_KEY = old; });
   const db = { query: async (sql, values) => ({ rows: values?.[0] === "valid" ? [{ user_id: 17, deletion_status: "active" }] : [] }) };
   const base = await serve(t, createCloudApp({ db, configuration: { origin, stagingPassword: "fixture" } }));
+  const keyResponse = await fetch(`${base}/api/local-execution/public-key`);
+  assert.equal(keyResponse.status, 200);
+  assert.deepEqual((await keyResponse.json()).publicKey, keys.publicKey.export({ type: "spki", format: "pem" }));
   const headers = { Authorization: `Basic ${Buffer.from("staging:fixture").toString("base64")}`, Origin: origin, "Content-Type": "application/json", Cookie: "session_token=valid" };
   const send = (changes = {}) => fetch(`${base}/api/local-execution/ticket`, { method: "POST", headers: { ...headers, ...changes }, body: JSON.stringify({ tokenHash: tokenDigest(token), userId: 999 }) });
   assert.equal((await send({ Origin: "https://evil.example" })).status, 403);

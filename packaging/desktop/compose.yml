@@ -14,7 +14,6 @@ services:
     ports: ["127.0.0.1:5001:5001"]
     environment:
       DOCKVISION_WEBSITE_ORIGIN: ${DOCKVISION_WEBSITE_ORIGIN:?Exact website origin required}
-      DOCKVISION_WEBSITE_PUBLIC_KEY: ${DOCKVISION_WEBSITE_PUBLIC_KEY:?Website verification key required}
       COMPOSE_PROJECT_NAME: dockvision-desktop-vm
       DOCKVISION_VM_PROJECT: dockvision-desktop-vm
       DOCKVISION_VM_STORAGE_SOURCE: ${DOCKVISION_VM_STORAGE_SOURCE:?Absolute disk directory required}

@@ -1,5 +1,5 @@
 const express = require("express");
-const { createHash, timingSafeEqual } = require("node:crypto");
+const { createHash, timingSafeEqual, createPublicKey } = require("node:crypto");
 const { createApp } = require("../app");
 const { createDeviceRouters } = require("./devices");
 const cookieParser = require("cookie-parser");
@@ -16,6 +16,14 @@ function createCloudApp({ db, configuration, frontendRoot, mail, deviceStore, co
   if (!configuration?.origin || !configuration?.stagingPassword) throw new Error("Cloud configuration is required.");
   const app = express();
   app.disable("x-powered-by");
+  // Public verification material only; local services never need staging credentials.
+  app.get("/api/local-execution/public-key", (req, res) => {
+    res.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+    try {
+      const privateKey = Buffer.from(process.env.DOCKVISION_LOCAL_SIGNING_KEY || "", "base64").toString();
+      return res.json({ publicKey: createPublicKey(privateKey).export({ type: "spki", format: "pem" }) });
+    } catch { return res.status(503).json({ message: "Website authorization is not configured." }); }
+  });
   const devices = createDeviceRouters({ db, store: deviceStore, commandStore, observationStore, commandsEnabled: configuration.remoteCommandsEnabled === true });
   // Exact device routes have separate authentication, never browser sessions.
   app.use("/api/device-agent", (req, res, next) => {

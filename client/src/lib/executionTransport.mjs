@@ -1,13 +1,5 @@
 export const usesLocalDocker = import.meta.env?.VITE_LOCAL_EXECUTION === "true";
 const LOCAL_BASE = "http://127.0.0.1:5001";
-const SECRET_KEY = "dockvision-local-secret";
-
-export function localConnectionSecret(value) {
-  if (value === undefined) return sessionStorage.getItem(SECRET_KEY) || "";
-  if (value && !/^[a-f0-9]{64}$/.test(value)) throw new Error("Paste the 64-character secret from your Docker service.");
-  if (value) sessionStorage.setItem(SECRET_KEY, value);
-  else sessionStorage.removeItem(SECRET_KEY);
-}
 
 export function isExecutionPath(path) {
   return /^\/api\/(runs|docker|windows-vm|storage)(\/|\?|$)/.test(path) || path === "/api/health";
@@ -19,9 +11,18 @@ export async function executionFetch(input, options = {}) {
   if (!usesLocalDocker) return fetch(input, options);
   const url = new URL(input, location.origin);
   if (url.origin !== location.origin || !isExecutionPath(url.pathname)) return fetch(input, options);
+  return localAuthorizedFetch(`${url.pathname}${url.search}`, options);
+}
+
+export async function localAuthorizedFetch(path, options = {}) {
   const signal = options.signal || AbortSignal.timeout(15000);
-  const token = localConnectionSecret();
-  if (!token) throw new Error("Connect your local Docker service using the connection secret first.");
+  const response = await fetch(`${LOCAL_BASE}/api/connection/challenge`, {
+    signal, credentials: "omit", redirect: "error", cache: "no-store",
+  });
+  const challengeData = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(challengeData.message || "Start the updated DockVision Docker package to connect this PC.");
+  const token = challengeData.challenge;
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) throw new Error("Update the DockVision Docker package: permission-based connection is unavailable.");
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   const tokenHash = [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   const authorization = await fetch("/api/local-execution/ticket", {
@@ -34,7 +35,7 @@ export async function executionFetch(input, options = {}) {
   const headers = new Headers(options.headers);
   headers.set("Authorization", `Bearer ${token}`);
   headers.set("X-DockVision-Ticket", data.ticket);
-  return fetch(`${LOCAL_BASE}${url.pathname}${url.search}`, {
+  return fetch(`${LOCAL_BASE}${path}`, {
     ...options, signal, headers, credentials: "omit", redirect: "error", cache: "no-store",
   });
 }

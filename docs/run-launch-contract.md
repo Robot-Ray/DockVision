@@ -6,9 +6,14 @@ The opt-in `hosted` client build routes execution requests directly to
 `http://127.0.0.1:5001`, with account APIs remaining same-origin on the website.
 `POST /api/local-execution/ticket` requires a current eligible website session
 and same-origin request and signs a 60-second Ed25519 ticket binding account ID,
-website origin and local-secret hash. Local execution checks the signature,
-expiry, exact Origin, loopback Host and separate local bearer secret before any
-execution access. No local database, cloud command journal or device registration
+website origin and a one-use local challenge hash. The runtime issues a random
+challenge, verifies the signature/expiry, exact Origin and loopback Host, consumes
+the challenge, and requires persistent account approval before execution access.
+First approval is explicit in Dashboard; repeated sign-ins reconnect without
+pasting secrets. Revocation preserves owner identity and never cancels work.
+The local service discovers the public key from the fixed HTTPS website endpoint
+`GET /api/local-execution/public-key` without website credentials or redirects.
+No local database, cloud command journal or device registration
 is used. Run ownership is derived from the verified ticket. Logout prevents new
 tickets, not already issued credentials or accepted work; expiry is bounded to
 60 seconds. Local run retention/access and all admission/publication/recovery

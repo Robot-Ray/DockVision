@@ -11,7 +11,7 @@ test("desktop package restricts ports, preserves explicit storage and keeps sign
   assert.match(compose, /127\.0\.0\.1:5001:5001/);
   assert.match(compose, /create_host_path: false/);
   assert.match(compose, /connection:\/data\/connection/);
-  assert.match(compose, /DOCKVISION_WEBSITE_PUBLIC_KEY/);
+  assert.doesNotMatch(compose, /DOCKVISION_WEBSITE_PUBLIC_KEY/);
   assert.doesNotMatch(compose, /DOCKVISION_LOCAL_SIGNING_KEY/);
   assert.doesNotMatch(windows, /container_name:/);
   for (const port of [8006, 3389]) assert.ok(windows.includes(`127.0.0.1:${port}:${port}`));

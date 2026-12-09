@@ -4,7 +4,6 @@ const path = require("node:path");
 const env = {
   ...process.env,
   DOCKVISION_WEBSITE_ORIGIN: "https://dockvision.example",
-  DOCKVISION_WEBSITE_PUBLIC_KEY: "public-key-validation-fixture",
   DOCKVISION_VM_STORAGE_SOURCE: "C:/DockVision/windows",
   DOCKVISION_VM_SHARED_SOURCE: "C:/DockVision/artifacts",
 };

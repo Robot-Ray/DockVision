@@ -1,62 +1,66 @@
 import { useEffect, useRef, useState } from "react";
-import { executionFetch, localConnectionSecret, usesLocalDocker } from "../lib/executionTransport.mjs";
+import { executionFetch, localAuthorizedFetch, usesLocalDocker } from "../lib/executionTransport.mjs";
+
+async function readResponse(response) {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || `PC connection failed (HTTP ${response.status}).`);
+  return data;
+}
 
 export default function LocalDockerConnection() {
-  const [secret, setSecret] = useState("");
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("Checking this PC...");
+  const [busy, setBusy] = useState(true);
   const pending = useRef(false);
+  const activeRequest = useRef(null);
+  const mounted = useRef(false);
   useEffect(() => {
-    if (!usesLocalDocker || !localConnectionSecret()) return;
+    if (!usesLocalDocker) return;
+    mounted.current = true;
+    sessionStorage.removeItem("dockvision-local-secret");
     const controller = new AbortController();
+    activeRequest.current = controller;
     let active = true;
-    pending.current = true;
-    setBusy(true);
-    setMessage("Checking saved connection and requesting account authorization automatically...");
     const timer = setTimeout(() => controller.abort(), 15000);
-    checkConnection(controller.signal)
-      .then(() => { if (active) setMessage("Connected. Tests and artifacts stay on this PC."); })
-      .catch((error) => { if (active) setMessage(error.message); })
-      .finally(() => {
-        clearTimeout(timer);
-        pending.current = false;
-        if (active) setBusy(false);
-      });
-    return () => { active = false; clearTimeout(timer); controller.abort(); };
+    executionFetch("/api/health", { signal: controller.signal })
+      .then(readResponse)
+      .then(() => { if (active) setMessage("Connected. This PC is approved for your account."); })
+      .catch((error) => { if (active) setMessage(`${error.message} If local access is blocked, allow it in your browser's site permissions.`); })
+      .finally(() => { clearTimeout(timer); if (active) setBusy(false); });
+    return () => { active = false; mounted.current = false; clearTimeout(timer); activeRequest.current?.abort(); };
   }, []);
   if (!usesLocalDocker) return null;
-  async function checkConnection(signal) {
-    const response = await executionFetch("/api/health", { signal });
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data.message || `Local connection rejected (HTTP ${response.status}).`);
-    }
-  }
-  async function connect(event) {
-    event.preventDefault();
+
+  async function updateApproval(revoke = false) {
     if (pending.current) return;
     pending.current = true;
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const timer = setTimeout(() => controller.abort(), 15000);
     setBusy(true);
-    setMessage("Requesting account authorization automatically and connecting to Docker...");
+    setMessage(revoke ? "Revoking this PC's approval..." : "Requesting account authorization and local-device permission...");
     try {
-      if (secret.trim()) localConnectionSecret(secret.trim());
-      await checkConnection(AbortSignal.timeout(15000));
-      setSecret("");
-      setMessage("Connected. Tests and artifacts stay on this PC. Refresh recent runs to load local history.");
+      await readResponse(await localAuthorizedFetch(revoke ? "/api/connection/approval" : "/api/connection/approve", {
+        method: revoke ? "DELETE" : "POST", signal: controller.signal,
+      }));
+      if (mounted.current) setMessage(revoke
+        ? "PC access revoked. Existing tests continue; no cancellation was sent."
+        : "Connected. This PC is approved for your account. Future sign-ins reconnect automatically.");
     } catch (error) {
-      setMessage(`${error.message} Start Docker Desktop and the DockVision package; allow local-device access if the browser asks.`);
-    } finally { pending.current = false; setBusy(false); }
+      if (mounted.current) setMessage(`${error.message} Check Docker is running and allow local access in your browser.`);
+    } finally {
+      clearTimeout(timer);
+      pending.current = false;
+      if (mounted.current) setBusy(false);
+    }
   }
+
   return <section className="card" aria-label="Local Docker connection">
     <div className="card-body">
-      <h2>Connect this PC</h2>
-      <p>Start Docker Desktop and the DockVision Docker package. Paste its connection secret once. This tab automatically requests fresh authorization from your signed-in account; browser local-device permission still requires your approval. Do not share the secret.</p>
-      <form onSubmit={connect}>
-        <label htmlFor="local-docker-secret">Docker connection secret</label>
-        <input id="local-docker-secret" className="form-input" type="password" autoComplete="off" value={secret} onChange={(event) => setSecret(event.target.value)} />
-        <button className="btn" disabled={busy}>{busy ? "Connecting..." : "Connect local Docker"}</button>
-        <button className="btn" type="button" disabled={busy} onClick={() => { localConnectionSecret(""); setSecret(""); setMessage("Disconnected. Existing tests continue locally; no cancellation was sent."); }}>Disconnect</button>
-      </form>
+      <h2>Use this PC</h2>
+      <p>Allow your signed-in DockVision account to run tests on this PC. Approve browser local-device access if asked. No keys or connection secrets are needed. Docker and the DockVision service must be running.</p>
+      <p>Approval is saved on this PC for your account. Signing in again reconnects automatically; approving does not start a test.</p>
+      <button className="btn" disabled={busy} onClick={() => updateApproval()}>{busy ? "Checking connection..." : "Allow this PC"}</button>
+      <button className="btn" disabled={busy} onClick={() => updateApproval(true)}>Revoke PC access</button>
       <p role="status">{message}</p>
     </div>
   </section>;
