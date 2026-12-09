@@ -1,5 +1,9 @@
 const { sign, verify, createHash } = require("node:crypto");
 
+// Independent website/PC clocks can differ slightly. Do not extend expired
+// tickets; only allow a bounded difference when checking future expiry.
+const MAX_FUTURE_EXPIRY_MS = 65000;
+
 function tokenDigest(token) {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -20,7 +24,7 @@ function verifyTicket(ticket, { publicKey, origin, token, now = Date.now() }) {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (data.origin !== origin || data.tokenHash !== tokenDigest(token) ||
         !Number.isSafeInteger(data.userId) || data.userId < 1 ||
-        !Number.isSafeInteger(data.expires) || data.expires <= now || data.expires > now + 60000) return null;
+        !Number.isSafeInteger(data.expires) || data.expires <= now || data.expires > now + MAX_FUTURE_EXPIRY_MS) return null;
     return data.userId;
   } catch {
     return null;

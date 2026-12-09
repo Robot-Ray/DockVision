@@ -9,6 +9,9 @@ and same-origin request and signs a 60-second Ed25519 ticket binding account ID,
 website origin and a one-use local challenge hash. The runtime issues a random
 challenge, verifies the signature/expiry, exact Origin and loopback Host, consumes
 the challenge, and requires persistent account approval before execution access.
+Tickets are issued for 60 seconds. Verification permits at most five seconds of
+website clock lead when bounding future expiry; expired tickets are still rejected
+without grace. Local challenges retain their independent 60-second lifetime.
 First approval is explicit in Dashboard; repeated sign-ins reconnect without
 pasting secrets. Revocation preserves owner identity and never cancels work.
 The local service discovers the public key from the fixed HTTPS website endpoint

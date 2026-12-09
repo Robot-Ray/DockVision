@@ -28,6 +28,18 @@ test("tickets bind account, website, local secret and short expiry", () => {
   assert.equal(verifyTicket(signed, { ...options, publicKey: generateKeyPairSync("ed25519").publicKey }), null);
 });
 
+test("ticket verification tolerates at most five seconds of website clock lead without accepting expired tickets", () => {
+  const options = { publicKey: keys.publicKey, origin, token, now: 10000 };
+  for (const lead of [1, 1000, 5000]) {
+    assert.equal(verifyTicket(ticket(17, { now: options.now + lead }), options), 17);
+  }
+  assert.equal(verifyTicket(ticket(17, { now: options.now + 5001 }), options), null);
+  const signed = ticket(17, { now: 10000 });
+  assert.equal(verifyTicket(signed, { ...options, now: 69999 }), 17);
+  assert.equal(verifyTicket(signed, { ...options, now: 70000 }), null);
+  assert.equal(verifyTicket(signed, { ...options, now: 70001 }), null);
+});
+
 test("local API rejects unauthorized access before execution; preserves owner and route contract", async (t) => {
   const calls = [];
   const execution = {
