@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EmptyIcon } from "./Icons";
 import { getRun } from "../lib/api";
+import { executionFetch as fetch } from "../lib/executionTransport.mjs";
+import LocalArtifact from "./LocalArtifact.jsx";
 
 function formatRunLabel(value) {
     return String(value || "")
@@ -268,14 +270,12 @@ export default function ProfileRunHistory() {
                                                                                         (() => {
                                                                                             const isTaskPlan = name === "taskPlan";
                                                                                             return (
-                                                                                        <a
-                                                                                            href={isTaskPlan ? `${value.url}?download=1` : value.url}
-                                                                                            target={isTaskPlan ? undefined : "_blank"}
-                                                                                            rel={isTaskPlan ? undefined : "noreferrer"}
+                                                                                        <LocalArtifact
+                                                                                            url={isTaskPlan ? `${value.url}?download=1` : value.url}
                                                                                             download={isTaskPlan ? true : undefined}
                                                                                         >
                                                                                             {isTaskPlan ? "Download" : "Open"}
-                                                                                        </a>
+                                                                                        </LocalArtifact>
                                                                                             );
                                                                                         })()
                                                                                     ) : (

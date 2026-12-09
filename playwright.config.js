@@ -2,6 +2,7 @@ const { defineConfig, devices } = require('@playwright/test');
 
 module.exports = defineConfig({
   testDir: './e2e',
+  testIgnore: ['**/public-website.spec.js', '**/hosted-docker.spec.js'],
   fullyParallel: false,
   workers: 1,
   retries: 0,

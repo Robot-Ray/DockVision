@@ -1,3 +1,4 @@
+import { executionFetch as fetch } from "./executionTransport.mjs";
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
 
 // Normalize backend failures into a single thrown Error so pages can stay

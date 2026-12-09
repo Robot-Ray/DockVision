@@ -1,5 +1,22 @@
 # Restricted Azure staging
 
+> Current candidate: build the full interface with `npm run build:hosted -w client`
+> and configure `DOCKVISION_LOCAL_SIGNING_KEY` to authorize the local Docker
+> package. See [Docker setup](../packaging/desktop/README.md). The download-only
+> direction referenced below was superseded; staging restrictions remain in place.
+
+The current server dependencies require Node 20 or newer (including Nodemailer
+10). The GitHub workflow and local execution image select Node 24. Mail route
+tests stub delivery; `server/test/mailTransport.test.js` additionally exercises
+message composition with the real library without connecting to SMTP. Actual
+provider delivery remains a deployment check.
+
+> Historical restricted-cloud deployment, not the current product direction.
+> See [local-first deployment](local-first-deployment.md): the public domain is
+> information/downloads only and the full application runs locally. The existing
+> Azure deployment has not yet been switched; the instructions below describe the
+> previous account/remote-preview host, not the new website candidate.
+
 ## Status and scope
 
 Restricted staging is live on the existing `dockvision-staging` App Service in

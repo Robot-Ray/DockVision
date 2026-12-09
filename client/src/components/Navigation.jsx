@@ -92,6 +92,7 @@ const Navigation = () => {
     } finally {
       setUser(null);
       sessionStorage.removeItem("dockvision-current-run");
+      sessionStorage.removeItem("dockvision-local-secret");
       navigate("/login");
     }
   }

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Navigation from "../../components/Navigation";
 import { getRun, cancelRun } from "../../lib/api";
+import { executionFetch as fetch } from "../../lib/executionTransport.mjs";
+import LocalArtifact from "../../components/LocalArtifact.jsx";
 import { getRunExport, saveFinalizedRunExport, changeRunExportDestination } from "../../lib/exportDestination.mjs";
 import {
   CURRENT_RUN_STORAGE_KEY,
@@ -862,16 +864,16 @@ useEffect(() => {
               <div className="TestPage__panelHeader">
                 <h2>Latest Screenshot</h2>
                 {screenshotArtifact?.url && (
-                  <a href={screenshotArtifact.url} target="_blank" rel="noreferrer">
+                  <LocalArtifact url={screenshotArtifact.url}>
                     Open Full Size
-                  </a>
+                  </LocalArtifact>
                 )}
               </div>
 
               {screenshotArtifact?.url ? (
-                <img
-                  className="TestPage__screenshot"
-                  src={screenshotArtifact.url}
+                <LocalArtifact
+                  image
+                  url={screenshotArtifact.url}
                   alt={`Latest screenshot for ${runId}`}
                 />
               ) : (
@@ -897,9 +899,9 @@ useEffect(() => {
                       <strong>{artifactFilename(artifact)}</strong>
                       {artifact.url ? (
                         <>
-                          <a href={artifact.url} target="_blank" rel="noreferrer">
+                          <LocalArtifact url={artifact.url}>
                             Open
-                          </a>
+                          </LocalArtifact>
 
                           <button
                             type="button"

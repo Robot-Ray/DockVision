@@ -14,6 +14,7 @@ import CreateATask from "./pages/Create-a-task.jsx";
 import Profile from "./pages/Profile.jsx";
 import Devices from "./pages/Devices.jsx";
 import RemoteRuns from "./pages/RemoteRuns.jsx";
+import PublicSite from "./pages/PublicSite.jsx";
 
 /**
  * Central router.
@@ -25,6 +26,7 @@ import RemoteRuns from "./pages/RemoteRuns.jsx";
  * - Do not introduce a second competing Registration page component.
  */
 function App() {
+  if (import.meta.env.MODE === "website") return <PublicSite />;
   return (
     <Router>
       <Routes>

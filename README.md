@@ -1,3 +1,12 @@
+# Hosted Dashboard with local Docker execution
+
+The accepted deployment candidate keeps the full website interface and accounts
+hosted, with tests/artifacts on each user's PC. See
+[Docker package setup](packaging/desktop/README.md) for prerequisites, connection,
+security and release verification limits. Use `npm run build:hosted -w client` for
+this interface; the information-only website candidate is superseded. This
+implementation has not been published or proven on a second PC.
+
 <img width="1668" height="1771" alt="IMG_2252" src="https://github.com/user-attachments/assets/12a6b253-ae46-408e-861f-abcc4af330e7" />
 
 
@@ -471,7 +480,50 @@ TBD
 
 
 ## Deployment
-TBD
+
+### Access DockVision
+
+**[Open DockVision](https://dockvision-staging-aacgdpfxfzctg9a3.westus-01.azurewebsites.net)**
+
+DockVision's web application is hosted on **Microsoft Azure App Service**. Open
+the link in your browser to create an account, sign in, and manage your Test Runs.
+You do not need to clone this repository or run the web server locally to use the
+hosted application.
+
+### Connect your Windows PC
+
+The website is the control center; Test Runs execute inside a Windows guest on
+**your own PC**, not on the Azure web server.
+
+1. Install the DockVision local execution service on the Windows PC you want to
+   use for testing and complete its Docker Desktop and Windows guest setup.
+2. Sign in to DockVision and open **Your execution PCs** to pair that computer
+   with your account. Treat pairing tokens as private credentials and pair only
+   computers you control.
+3. Keep the PC awake, connected to the Internet, and running the local execution
+   service. Confirm that the selected PC and its Windows guest are ready before
+   submitting a Built-In Notepad plan or Custom Runner.
+4. Use the website to follow run progress and retrieve results, logs, screenshots,
+   and artifacts. Keep the PC online while execution and result transfers are in
+   progress.
+
+The local service initiates the connection to the hosted application over HTTPS;
+you do not need to expose local application ports or the Docker API to the
+Internet. Connectivity and guest readiness are separate: an online PC may still
+need its Windows guest to finish preparing. Revoking a paired PC blocks future
+access but does not stop guest work that is already running.
+
+### Deployment and updates
+
+The React frontend and Express API are served from the same HTTPS address, with
+account data stored in PostgreSQL. GitHub Actions validates the application,
+builds the frontend, and packages the cloud application before deployment to
+Azure. Deployments from `main` are controlled by the repository's deployment
+settings and the `azure-staging` environment.
+
+The cloud package excludes local credentials, Windows VM disks, and run storage.
+Database migrations are applied separately from application deployment; updating
+the website must not reinitialize the database or replace users' local test data.
 
 
 ## Developer Instructions

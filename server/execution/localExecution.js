@@ -69,7 +69,7 @@ function createLocalExecution({
     getWindowsVmStatus: () => vm.getWindowsVmStatus(),
     ensureWindowsVmRunning: () => vm.ensureWindowsVmRunning(),
     async hasStorageSpace() {
-      const space = await diskSpace(path.resolve(__dirname, ".."));
+      const space = await diskSpace(process.env.DOCKVISION_SHARED_ROOT || path.resolve(__dirname, ".."));
       return space.free / 1024 ** 3 >= 10;
     },
     start() {

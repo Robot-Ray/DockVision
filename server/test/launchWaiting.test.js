@@ -9,7 +9,9 @@ test("launch API defaults to same-origin requests and surfaces unavailable execu
   const path = require("node:path");
   const source = await fs.readFile(path.resolve(__dirname, "../../client/src/lib/api.js"), "utf8");
   // Node has no Vite import.meta.env; substitute only the build-provided environment.
-  const api = await import(`data:text/javascript;base64,${Buffer.from(source.replace("import.meta.env", "({})")).toString("base64")}`);
+  const transportUrl = require("node:url").pathToFileURL(path.resolve(__dirname, "../../client/src/lib/executionTransport.mjs")).href;
+  const nodeSource = source.replace("import.meta.env", "({})").replace('"./executionTransport.mjs"', JSON.stringify(transportUrl));
+  const api = await import(`data:text/javascript;base64,${Buffer.from(nodeSource).toString("base64")}`);
   const requests = [];
   t.mock.method(globalThis, "fetch", async (url, options) => {
     requests.push({ url, options });

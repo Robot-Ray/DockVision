@@ -2,6 +2,9 @@ const express = require("express");
 const { createHash, timingSafeEqual } = require("node:crypto");
 const { createApp } = require("../app");
 const { createDeviceRouters } = require("./devices");
+const cookieParser = require("cookie-parser");
+const { createRequireAuthenticatedUser } = require("../middleware/requireAuthenticatedUser");
+const { issueTicket } = require("../lib/localExecutionTicket");
 
 const UNAVAILABLE = {
   success: false, code: "EXECUTION_NOT_CONFIGURED",
@@ -44,6 +47,16 @@ function createCloudApp({ db, configuration, frontendRoot, mail, deviceStore, co
       return res.status(403).json({ success: false, code: "ORIGIN_REJECTED", message: "A same-origin request is required." });
     }
     return next();
+  });
+  app.post("/api/local-execution/ticket", cookieParser(), createRequireAuthenticatedUser({ db }), express.json({ limit: "2kb" }), (req, res) => {
+    const encodedKey = process.env.DOCKVISION_LOCAL_SIGNING_KEY;
+    if (!encodedKey) return res.status(503).json({ success: false, message: "Local Docker authorization is not configured on this website." });
+    try {
+      const ticket = issueTicket({ privateKey: Buffer.from(encodedKey, "base64").toString(), userId: Number(req.auth.userId), origin: configuration.origin, tokenHash: req.body?.tokenHash });
+      return res.json({ success: true, ticket });
+    } catch {
+      return res.status(400).json({ success: false, message: "Cannot authorize this local connection." });
+    }
   });
   // Block before body parsing, authentication changes, or account-deletion jobs.
   app.use("/api/devices", devices.browser);

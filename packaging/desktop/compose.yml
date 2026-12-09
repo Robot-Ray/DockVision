@@ -1,0 +1,36 @@
+name: dockvision-desktop
+services:
+  execution:
+    image: dockvision-local:0.1.0
+    build:
+      context: ../..
+      dockerfile: packaging/desktop/Dockerfile
+    restart: "no"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    ports: ["127.0.0.1:5001:5001"]
+    environment:
+      DOCKVISION_WEBSITE_ORIGIN: ${DOCKVISION_WEBSITE_ORIGIN:?Exact website origin required}
+      DOCKVISION_WEBSITE_PUBLIC_KEY: ${DOCKVISION_WEBSITE_PUBLIC_KEY:?Website verification key required}
+      COMPOSE_PROJECT_NAME: dockvision-desktop-vm
+      DOCKVISION_VM_PROJECT: dockvision-desktop-vm
+      DOCKVISION_VM_STORAGE_SOURCE: ${DOCKVISION_VM_STORAGE_SOURCE:?Absolute disk directory required}
+      DOCKVISION_VM_SHARED_SOURCE: ${DOCKVISION_VM_SHARED_SOURCE:?Absolute artifacts directory required}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - type: bind
+        source: ${DOCKVISION_VM_SHARED_SOURCE}
+        target: /data/shared
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DOCKVISION_VM_STORAGE_SOURCE}
+        target: /data/os
+        read_only: true
+        bind: {create_host_path: false}
+      - connection:/data/connection
+    stop_grace_period: 30s
+volumes:
+  connection:

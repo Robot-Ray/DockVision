@@ -26,7 +26,8 @@ jobs:
       - run: node --test e2e/DOCKV-335/account-deletion.test.js
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test e2e/run-preparation.spec.js e2e/devices.spec.js e2e/remote-runs.spec.js
-      - run: npm run build -w client
+      - run: npx playwright test --config playwright.hosted.config.cjs
+      - run: npm run build:hosted -w client
         env:
           VITE_API_BASE_URL: ''
       - name: Prepare only allowlisted cloud sources and built assets

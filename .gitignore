@@ -93,6 +93,7 @@ web_modules/
 .env
 .env.*
 !.env.example
+!/client/.env.hosted
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -188,4 +189,5 @@ test-results/contact-pending-submission-prevents-duplicate-requests/error-contex
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+/client/dist-website/
 docs/password-reset-email-implementation-plan.md

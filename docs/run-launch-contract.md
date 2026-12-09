@@ -1,5 +1,25 @@
 # Unified launch admission (Ticket 3)
 
+## Hosted browser to local Docker transport
+
+The opt-in `hosted` client build routes execution requests directly to
+`http://127.0.0.1:5001`, with account APIs remaining same-origin on the website.
+`POST /api/local-execution/ticket` requires a current eligible website session
+and same-origin request and signs a 60-second Ed25519 ticket binding account ID,
+website origin and local-secret hash. Local execution checks the signature,
+expiry, exact Origin, loopback Host and separate local bearer secret before any
+execution access. No local database, cloud command journal or device registration
+is used. Run ownership is derived from the verified ticket. Logout prevents new
+tickets, not already issued credentials or accepted work; expiry is bounded to
+60 seconds. Local run retention/access and all admission/publication/recovery
+contracts below are unchanged. Hosted account deletion remains unavailable rather
+than claiming to erase disconnected local storage.
+
+The Docker package is a separate opt-in entry point; default local development
+and legacy cloud execution-disabled routes retain their behavior. Configuration,
+startup, security limits and unverified release gates are documented in
+[Docker package setup](../packaging/desktop/README.md).
+
 Remote-command preview completion is specified in
 [`remote-command-transport.md`](remote-command-transport.md#terminal-summary-reconciliation).
 Cloud queueing is not local admission. A proven terminal summary changes a remote

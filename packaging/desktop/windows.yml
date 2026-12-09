@@ -1,0 +1,27 @@
+name: dockvision-desktop-vm
+services:
+  windows:
+    image: ghcr.io/alyaver/dockvision-windows-base:0.1.0
+    pull_policy: missing
+    restart: "no"
+    ports:
+      - "127.0.0.1:8006:8006"
+      - "127.0.0.1:3389:3389/tcp"
+      - "127.0.0.1:3389:3389/udp"
+    environment:
+      VERSION: "10l"
+      RAM_SIZE: "4G"
+      CPU_CORES: "2"
+      DISK_SIZE: "64G"
+    devices: [/dev/kvm, /dev/net/tun]
+    cap_add: [NET_ADMIN]
+    volumes:
+      - type: bind
+        source: ${DOCKVISION_VM_STORAGE_SOURCE:?Explicit disk directory required}
+        target: /storage
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DOCKVISION_VM_SHARED_SOURCE:?Explicit shared directory required}
+        target: /shared
+        bind: {create_host_path: false}
+    stop_grace_period: 2m
