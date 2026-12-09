@@ -6,9 +6,6 @@ function readCloudConfiguration(env = process.env) {
       origin.pathname !== "/" || origin.search || origin.hash) {
     throw new Error("DOCKVISION_PUBLIC_ORIGIN must be a bare HTTPS origin.");
   }
-  if (typeof env.DOCKVISION_STAGING_PASSWORD !== "string" || env.DOCKVISION_STAGING_PASSWORD.length < 24) {
-    throw new Error("DOCKVISION_STAGING_PASSWORD must contain at least 24 characters.");
-  }
   for (const key of ["DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD"]) {
     if (!env[key]?.trim()) throw new Error(`${key} is required for cloud startup.`);
   }
@@ -20,7 +17,6 @@ function readCloudConfiguration(env = process.env) {
   }
   return {
     origin: origin.origin,
-    stagingPassword: env.DOCKVISION_STAGING_PASSWORD,
     // Development API only. Normal run routes remain blocked regardless.
     remoteCommandsEnabled: env.DOCKVISION_REMOTE_COMMANDS_PREVIEW === "1",
     port,

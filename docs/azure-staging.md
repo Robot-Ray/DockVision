@@ -1,9 +1,29 @@
-# Restricted Azure staging
+# Azure hosted application
+
+## Current access policy
+
+The extra HTTP Basic staging gate is removed. HTML, assets, and health are public;
+users sign in through normal DockVision accounts. `DOCKVISION_STAGING_PASSWORD`
+is no longer read or required, even if an old Azure setting remains configured.
+Account sessions, secure cookies, exact same-origin API-write checks, signed local
+execution tickets, and per-PC account approval remain required where applicable.
+Cloud-local execution and account deletion remain unavailable; removing the gate
+does not enable remote execution or change local run ownership.
+
+Release checks must use a fresh browser context with no saved Basic credentials:
+verify public home/login/assets, HTTP 401 for unauthenticated account/ticket APIs
+without a `WWW-Authenticate` header, and HTTP 403 for cross-origin writes.
+Rotate the previously disclosed signing private key through secure Azure settings
+before broader access. Public-key discovery lets updated local services follow
+rotation without users copying keys. Second-PC onboarding remains unverified.
+
+The remaining restricted-staging notes below are historical deployment context;
+their Basic-gate/reviewer-password instructions no longer apply.
 
 > Current candidate: build the full interface with `npm run build:hosted -w client`
 > and configure `DOCKVISION_LOCAL_SIGNING_KEY` to authorize the local Docker
 > package. See [Docker setup](../packaging/desktop/README.md). The download-only
-> direction referenced below was superseded; staging restrictions remain in place.
+> direction referenced below was superseded; normal account authorization remains in place.
 
 The current server dependencies require Node 20 or newer (including Nodemailer
 10). The GitHub workflow and local execution image select Node 24. Mail route
@@ -42,9 +62,8 @@ disk, live shared directory, Docker socket, cloud device transport, or pairing.
   Account deletion/status/resume are also disabled: disconnected cleanup must not
   falsely assert that all local runs have been removed or restrict an account by
   starting an unfinished deletion job. Use disposable staging accounts only.
-- A separate HTTP Basic gate protects all routes, including HTML and health.
-  Username: `staging`; password: the configured random staging secret. This gate is
-  a temporary reviewer restriction, not device pairing or production authorization.
+- No HTTP Basic staging gate is used. Normal account sessions authorize account
+  operations and local ticket issuance; PC approval authorizes local execution.
 - All API writes require an `Origin` matching the configured public origin, including
   login/logout. Do not remove this check to accommodate cross-origin deployment.
 - API failures remain JSON; extensionless browser routes use the built frontend.
@@ -70,7 +89,7 @@ or `VITE_*` variables for secrets. The cloud entry point does not load local `.e
 | Setting | Requirement |
 | --- | --- |
 | `DOCKVISION_PUBLIC_ORIGIN` | Bare HTTPS origin of the staging site, without path/query/credentials. |
-| `DOCKVISION_STAGING_PASSWORD` | Unique random secret, at least 24 characters; share only with reviewers. |
+| `DOCKVISION_STAGING_PASSWORD` | Obsolete; ignored. No reviewer credentials are required. |
 | `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Dedicated staging database; not the developer's local/production database. |
 | `DB_PORT` | Optional, defaults to 5432. |
 | `DB_SSL_CA_FILE` | Optional absolute path to a trusted root-CA PEM bundle if platform roots are insufficient. Never pin a leaf/intermediate certificate or disable verification. |
@@ -180,9 +199,8 @@ do not assume F1/free hosting. No tier change or resource deletion is part of th
    IP access restrictions before publishing. Keep PostgreSQL secure transport on
    and restrict its network access to the authorized application/build/admin paths;
    do not enable broad access merely to make connectivity pass.
-4. Configure the mandatory staging gate and application settings. Do not enable an
-   unauthenticated App Service health probe against `/api/health`: the staging gate
-   intentionally protects it. Plan platform health authentication separately.
+4. Configure application settings. `/api/health` no longer requires staging
+   credentials. Keep account-session and same-origin controls enabled.
 5. Install/build from the reviewed allowlist on Linux; deploy using an explicitly
    authorized target. Keep credentials out of command transcripts/artifacts.
 6. Verify HTTPS access restrictions and the staging gate first. Then verify SPA

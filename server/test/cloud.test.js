@@ -9,10 +9,8 @@ const { readCloudConfiguration } = require("../cloud/config");
 
 const settings = {
   DOCKVISION_PUBLIC_ORIGIN: "https://staging.example.com",
-  DOCKVISION_STAGING_PASSWORD: "isolated-test-password-123456789",
   DB_HOST: "db.example.com", DB_NAME: "staging", DB_USER: "fixture", DB_PASSWORD: "fixture-only",
 };
-const authorization = `Basic ${Buffer.from(`staging:${settings.DOCKVISION_STAGING_PASSWORD}`).toString("base64")}`;
 
 async function serve(t, options = {}) {
   const app = createCloudApp({
@@ -30,7 +28,7 @@ async function serve(t, options = {}) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
-test("cloud configuration requires restricted HTTPS staging and verified database TLS", () => {
+test("cloud configuration requires HTTPS and verified database TLS, not staging credentials", () => {
   const config = readCloudConfiguration(settings);
   assert.equal(config.origin, settings.DOCKVISION_PUBLIC_ORIGIN);
   assert.deepEqual(config.database.ssl, { rejectUnauthorized: true });
@@ -41,7 +39,7 @@ test("cloud configuration requires restricted HTTPS staging and verified databas
     { DOCKVISION_PUBLIC_ORIGIN: "http://staging.example.com" },
     { DOCKVISION_PUBLIC_ORIGIN: "https://user:pass@staging.example.com" },
     { DOCKVISION_PUBLIC_ORIGIN: "https://staging.example.com/path" },
-    { DOCKVISION_STAGING_PASSWORD: "short" }, { DB_HOST: "" },
+    { DB_HOST: "" },
     { PORT: "invalid" }, { DB_PORT: "0" },
   ]) assert.throws(() => readCloudConfiguration({ ...settings, ...change }));
 });
@@ -62,22 +60,29 @@ test("cloud imports and app construction never load local execution or open reso
     require('./cloud/index');
     require('./cloud/app').createCloudApp({
       db: { query() { throw new Error('Unexpected query'); } },
-      configuration: { origin: 'https://staging.example.com', stagingPassword: 'fixture' },
+      configuration: { origin: 'https://staging.example.com' },
     });
   `], { cwd: path.resolve(__dirname, ".."), encoding: "utf8", timeout: 5000 });
   assert.equal(result.status, 0, result.stderr || result.error?.message);
 });
 
-test("staging gate protects HTML and APIs; cross-origin writes are rejected", async (t) => {
+test("cloud has no Basic challenge but retains session authorization, security headers and same-origin writes", async (t) => {
   const base = await serve(t);
-  for (const route of ["/", "/api/health", "/api/runs"]) {
+  for (const [route, status] of [["/api/health", 200], ["/api/runs", 503], ["/api/auth/me", 401]]) {
     const response = await fetch(`${base}${route}`);
-    assert.equal(response.status, 401);
-    assert.match(response.headers.get("www-authenticate"), /Basic/);
+    assert.equal(response.status, status, route);
+    assert.equal(response.headers.get("www-authenticate"), null);
+    assert.equal(response.headers.get("x-frame-options"), "DENY");
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(response.headers.get("referrer-policy"), "no-referrer");
   }
-  assert.equal((await fetch(`${base}/api/health`, { headers: { authorization } })).status, 200);
+  const ticket = await fetch(`${base}/api/local-execution/ticket`, {
+    method: "POST", headers: { origin: settings.DOCKVISION_PUBLIC_ORIGIN },
+  });
+  assert.equal(ticket.status, 401);
+  assert.equal((await ticket.json()).code, "NOT_AUTHENTICATED");
   for (const origin of [undefined, "https://evil.example.com", "null"]) {
-    const headers = { authorization, ...(origin ? { origin } : {}) };
+    const headers = { ...(origin ? { origin } : {}) };
     assert.equal((await fetch(`${base}/api/auth/logout`, { method: "POST", headers })).status, 403);
   }
 });
@@ -134,7 +139,7 @@ test("cloud rejects every execution route and deletion workflow without database
     ["POST", "/api/auth/delete-account"], ["POST", "/api/auth/delete-account/resume"], ["GET", "/api/auth/deletion-status"],
   ]) {
     const response = await fetch(`${base}${route}`, {
-      method, headers: { authorization, origin: settings.DOCKVISION_PUBLIC_ORIGIN },
+      method, headers: { origin: settings.DOCKVISION_PUBLIC_ORIGIN },
     });
     assert.equal(response.status, 503, route);
     const body = await response.json();
@@ -152,14 +157,14 @@ test("cloud serves SPA routes and assets but never HTML for missing API endpoint
   await fs.writeFile(path.join(frontendRoot, "fixture.js"), "console.log('fixture');");
   const base = await serve(t, { frontendRoot });
   for (const route of ["/", "/dashboard", "/set-new-password"]) {
-    const response = await fetch(`${base}${route}`, { headers: { authorization } });
+    const response = await fetch(`${base}${route}`);
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /text\/html/);
     assert.equal(response.headers.get("cache-control"), "no-store");
   }
-  assert.equal((await fetch(`${base}/fixture.js`, { headers: { authorization } })).status, 200);
+  assert.equal((await fetch(`${base}/fixture.js`)).status, 200);
   for (const route of ["/api/unknown", "/api", "/missing.js", "/.env"]) {
-    const response = await fetch(`${base}${route}`, { headers: { authorization } });
+    const response = await fetch(`${base}${route}`);
     assert.equal(response.status, 404, route);
     assert.match(response.headers.get("content-type"), /application\/json/);
   }

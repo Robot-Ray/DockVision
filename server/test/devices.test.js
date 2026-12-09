@@ -63,10 +63,10 @@ test("authenticated PC listing reports transport capability without enabling leg
   }
 });
 
-test("device pairing requires browser gate, same origin and active session", async (t) => {
+test("device pairing requires same origin and active session without a staging gate", async (t) => {
   const { request, owners } = await serve(t);
   const route = "/api/devices/pairings";
-  assert.equal((await request(route, "POST", { deviceName: "My PC" })).status, 401);
+  assert.equal((await request(route, "POST", { deviceName: "My PC" })).status, 403);
   assert.equal((await request(route, "POST", { deviceName: "My PC" }, { authorization: basic })).status, 403);
   assert.equal((await request(route, "POST", { deviceName: "My PC" }, { authorization: basic, origin })).status, 401);
   for (const deviceName of ["", " ", "x".repeat(81), "bad\nname", 12]) {
@@ -97,8 +97,8 @@ test("device routes reject malformed payloads and cannot bypass browser guards",
   assert.equal((await request("/api/device-agent/pair", "POST", { pairingToken, credential: pairingToken })).status, 400);
   assert.equal((await request("/api/device-agent/pair", "POST", { pairingToken: "bad", credential })).status, 400);
   assert.equal((await request("/api/device-agent/heartbeat", "POST")).status, 401);
-  assert.equal((await request("/api/device-agent/pair", "GET")).status, 401);
-  assert.equal((await request("/api/device-agent/unknown", "POST", {})).status, 401);
+  assert.equal((await request("/api/device-agent/pair", "GET")).status, 404);
+  assert.equal((await request("/api/device-agent/unknown", "POST", {})).status, 403);
   assert.equal((await request("/api/devices", "GET", undefined, { authorization: `Bearer ${credential}` })).status, 401);
   assert.equal((await request("/api/device-agent/pair", "POST", { padding: "x".repeat(3000) })).status, 413);
   const execution = await request("/api/runs/start", "POST", {}, browserHeaders);

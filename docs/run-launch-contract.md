@@ -42,7 +42,7 @@ terminal acknowledgement; observation/cancellation/download behavior and migrati
 ## Scope and entry points
 
 **Restricted cloud staging:** `server/cloud/index.js` does not use local execution.
-After the separate staging-access gate, `/api/runs`, `/api/docker`,
+Without any HTTP Basic staging-access gate, `/api/runs`, `/api/docker`,
 `/api/windows-vm`, and `/api/storage` return HTTP 503 with
 `{success:false, code:"EXECUTION_NOT_CONFIGURED", message, fieldErrors:[]}`.
 State-changing requests first require the configured same-origin `Origin` header.

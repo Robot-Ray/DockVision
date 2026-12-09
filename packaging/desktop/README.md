@@ -17,8 +17,8 @@ material. Discovery uses system TLS verification, refuses redirects, and caches
 the public key for at most 60 seconds. Rotate a disclosed private key before release.
 
 Build the full client with `npm run build:hosted -w client` and use the existing
-allowlisted cloud package/server. The restricted staging gate remains; this work
-does not remove it or publish the site. The information-only website build is an
+allowlisted cloud package/server. Only normal DockVision account sign-in is
+required; the extra HTTP Basic staging prompt has been removed. The information-only website build is an
 abandoned direction retained for reference, NOT the target deployment.
 
 Prepare the source distribution using `node packaging/desktop/package.cjs` followed

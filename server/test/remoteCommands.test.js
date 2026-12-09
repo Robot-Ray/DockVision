@@ -180,7 +180,8 @@ test("development command HTTP routes keep browser and device authority separate
   const base = `http://127.0.0.1:${server.address().port}`;
   const body = JSON.stringify({ commandId, request: { ...request, runnerScriptContent: "#".repeat(3000) } });
   const route = `${base}/api/devices/${deviceId}/commands`;
-  assert.equal((await fetch(route, { method: "POST", headers: {}, body })).status, 401);
+  assert.equal((await fetch(route, { method: "POST", headers: {}, body })).status, 403);
+  assert.equal((await fetch(route, { method: "POST", headers: { origin }, body })).status, 401);
   assert.equal((await fetch(route, { method: "POST", headers: { ...headers, origin: "https://evil.example" }, body })).status, 403);
   const queued = await fetch(route, { method: "POST", headers, body });
   assert.equal(queued.status, 202);
@@ -190,13 +191,13 @@ test("development command HTTP routes keep browser and device authority separate
   const poll = `${base}/api/device-agent/commands/poll`;
   assert.equal((await fetch(poll, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).status, 401);
   assert.equal((await fetch(poll, { method: "POST", headers: { authorization: `Bearer ${"a".repeat(43)}`, "Content-Type": "application/json" }, body: "{}" })).status, 200);
-  assert.equal((await fetch(poll)).status, 401);
+  assert.equal((await fetch(poll)).status, 404);
   const agentHeaders = { authorization: `Bearer ${"a".repeat(43)}`, "Content-Type": "application/json" };
   for (const name of ["pending-completions", "complete"]) {
     const endpoint = `${base}/api/device-agent/commands/${name}`;
     assert.equal((await fetch(endpoint, { method: "POST", headers, body: "{}" })).status, 401);
     assert.equal((await fetch(endpoint, { method: "POST", headers: { ...agentHeaders, authorization: `Bearer ${"b".repeat(43)}` }, body: "{}" })).status, 401);
-    assert.equal((await fetch(endpoint)).status, 401);
+    assert.equal((await fetch(endpoint)).status, 404);
     assert.equal((await fetch(endpoint, { method: "POST", headers: agentHeaders, body: "[]" })).status, 400);
     assert.equal((await fetch(endpoint, { method: "POST", headers: agentHeaders, body: JSON.stringify({ extra: true }) })).status, 400);
     assert.equal((await fetch(endpoint, { method: "POST", headers: agentHeaders, body: JSON.stringify({ padding: "x".repeat(3000) }) })).status, 413);

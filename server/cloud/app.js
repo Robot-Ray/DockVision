@@ -1,5 +1,5 @@
 const express = require("express");
-const { createHash, timingSafeEqual, createPublicKey } = require("node:crypto");
+const { createPublicKey } = require("node:crypto");
 const { createApp } = require("../app");
 const { createDeviceRouters } = require("./devices");
 const cookieParser = require("cookie-parser");
@@ -13,7 +13,7 @@ const UNAVAILABLE = {
 };
 
 function createCloudApp({ db, configuration, frontendRoot, mail, deviceStore, commandStore, observationStore } = {}) {
-  if (!configuration?.origin || !configuration?.stagingPassword) throw new Error("Cloud configuration is required.");
+  if (!configuration?.origin) throw new Error("Cloud configuration is required.");
   const app = express();
   app.disable("x-powered-by");
   // Public verification material only; local services never need staging credentials.
@@ -35,19 +35,11 @@ function createCloudApp({ db, configuration, frontendRoot, mail, deviceStore, co
     }
     return next();
   });
-  const digest = (value) => createHash("sha256").update(value).digest();
-  const expected = digest(`staging:${configuration.stagingPassword}`);
   app.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
     res.set("X-Content-Type-Options", "nosniff");
     res.set("Referrer-Policy", "no-referrer");
     res.set("X-Frame-Options", "DENY");
-    const header = req.get("authorization") || "";
-    const credential = /^Basic /i.test(header) ? Buffer.from(header.slice(6), "base64").toString("utf8") : "";
-    if (!timingSafeEqual(digest(credential), expected)) {
-      res.set("WWW-Authenticate", 'Basic realm="DockVision staging", charset="UTF-8"');
-      return res.status(401).json({ success: false, message: "Restricted staging access required." });
-    }
     return next();
   });
   app.use("/api", (req, res, next) => {
