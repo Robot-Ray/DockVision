@@ -1,4 +1,5 @@
 const fs = require("node:fs");
+const { readDesktopImage } = require("./desktopSetup");
 
 function readCloudConfiguration(env = process.env) {
   const origin = new URL(env.DOCKVISION_PUBLIC_ORIGIN);
@@ -17,6 +18,7 @@ function readCloudConfiguration(env = process.env) {
   }
   return {
     origin: origin.origin,
+    desktopImage: readDesktopImage(env.DOCKVISION_DESKTOP_IMAGE),
     // Development API only. Normal run routes remain blocked regardless.
     remoteCommandsEnabled: env.DOCKVISION_REMOTE_COMMANDS_PREVIEW === "1",
     port,

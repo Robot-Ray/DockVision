@@ -1,0 +1,81 @@
+name: Publish DockVision Local Execution Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New immutable release version (for example 0.2.0); never overwrite a release
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Validate release inputs
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$GITHUB_REPOSITORY" = "Robot-Ray/DockVision"
+          test "$GITHUB_REF" = "refs/heads/main"
+          node -e "if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(process.env.VERSION)) process.exit(1)"
+      - run: npm ci
+      - run: npm test -w server
+      - run: node packaging/desktop/validate.cjs
+      - name: Verify Windows base is publicly accessible
+        run: docker pull ghcr.io/alyaver/dockvision-windows-base:0.1.0
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Refuse existing release tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          # A failed lookup can also mean registry/network failure. Only a confirmed
+          # missing manifest authorizes publication; never treat every error as absent.
+          set +e
+          output=$(docker manifest inspect "ghcr.io/robot-ray/dockvision-local:$VERSION" 2>&1)
+          status=$?
+          set -e
+          if [ "$status" = 0 ]; then echo 'Release already exists'; exit 1; fi
+          echo "$output" | grep -Eqi 'manifest unknown|no such manifest' || { echo 'Cannot verify release absence'; exit 1; }
+      - uses: docker/setup-buildx-action@v4
+      - name: Build and publish
+        id: image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: packaging/desktop/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/robot-ray/dockvision-local:${{ inputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ inputs.version }}
+      - name: Verify image imports without starting execution
+        env:
+          IMAGE: ghcr.io/robot-ray/dockvision-local@${{ steps.image.outputs.digest }}
+        run: docker run --rm --network none --entrypoint node "$IMAGE" -e "require('./server/execution/browserApp'); require('./server/execution/localApproval'); require('./server/execution/preflight')"
+      - name: Record release handoff
+        env:
+          IMAGE: ghcr.io/robot-ray/dockvision-local@${{ steps.image.outputs.digest }}
+        run: |
+          echo '## Manual release gates' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Make the package public, verify anonymous pull, then set DOCKVISION_DESKTOP_IMAGE to:' >> "$GITHUB_STEP_SUMMARY"
+          printf '`%s`\n' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          echo 'Do not enable general release until second-PC installation and guest execution have passed.' >> "$GITHUB_STEP_SUMMARY"

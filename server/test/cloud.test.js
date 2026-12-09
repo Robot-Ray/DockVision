@@ -34,6 +34,10 @@ test("cloud configuration requires HTTPS and verified database TLS, not staging 
   assert.deepEqual(config.database.ssl, { rejectUnauthorized: true });
   assert.equal(config.port, 8080);
   assert.equal(config.remoteCommandsEnabled, false);
+  assert.equal(config.desktopImage, null);
+  const desktopImage = `ghcr.io/robot-ray/dockvision-local@sha256:${"b".repeat(64)}`;
+  assert.equal(readCloudConfiguration({ ...settings, DOCKVISION_DESKTOP_IMAGE: desktopImage }).desktopImage, desktopImage);
+  assert.throws(() => readCloudConfiguration({ ...settings, DOCKVISION_DESKTOP_IMAGE: "ghcr.io/robot-ray/dockvision-local:latest" }));
   assert.equal(readCloudConfiguration({ ...settings, DOCKVISION_REMOTE_COMMANDS_PREVIEW: "1" }).remoteCommandsEnabled, true);
   for (const change of [
     { DOCKVISION_PUBLIC_ORIGIN: "http://staging.example.com" },

@@ -84,4 +84,46 @@ test("unreachable local service offers a permission retry without token input", 
   await expect(page.getByRole("status")).toContainText("site permissions");
   await expect(page.getByRole("button", { name: "Allow this PC", exact: true })).toBeEnabled();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Set up DockVision with Docker" })).toHaveAttribute("href", "/setup");
+  await page.getByRole("button", { name: "Check connection again" }).click();
+  await expect(page.getByRole("status")).toContainText("site permissions");
+});
+
+test("website setup shows published download, safe local startup and no executable installer", async ({ page }) => {
+  await page.route("**/api/local-execution/setup", (route) => route.fulfill({ json: { available: true } }));
+  const { requests } = await connection(page, { approved: true });
+  await page.goto("/setup");
+  await expect(page.getByRole("heading", { name: "Set up this PC with Docker" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download Docker setup" })).toHaveAttribute("href", "/api/local-execution/compose");
+  await expect(page.locator("pre")).toContainText("docker compose -f .\\dockvision-compose.yaml up -d");
+  await expect(page.locator("pre")).toContainText("Test-Path");
+  await expect(page.locator("pre")).not.toContainText("--build");
+  await expect(page.getByRole("status")).toContainText("Connected.");
+  await page.getByRole("button", { name: "Check connection again" }).click();
+  await expect(page.getByRole("status")).toContainText("Connected.");
+  expect(requests.every((request) => request.method === "GET")).toBe(true);
+  await expect(page.locator('a[href$=".exe"]')).toHaveCount(0);
+});
+
+test("unpublished setup never offers a broken download or startup command", async ({ page }) => {
+  await page.route("**/api/local-execution/setup", (route) => route.fulfill({ json: { available: false } }));
+  await connection(page, { approved: true });
+  await page.goto("/setup");
+  await expect(page.getByText("The Docker setup download is not published yet.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download Docker setup" })).toHaveCount(0);
+  await expect(page.locator("pre")).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("Connected.");
+});
+
+test("setup availability failure is retryable without changing local approval", async ({ page }) => {
+  let available = false;
+  await page.route("**/api/local-execution/setup", (route) => route.fulfill(available
+    ? { json: { available: true } } : { status: 503, json: {} }));
+  const { requests } = await connection(page, { approved: true });
+  await page.goto("/setup");
+  await expect(page.getByText("Could not check download availability.", { exact: false })).toBeVisible();
+  available = true;
+  await page.getByRole("button", { name: "Check download again" }).click();
+  await expect(page.getByRole("link", { name: "Download Docker setup" })).toBeVisible();
+  expect(requests.every((request) => request.method === "GET")).toBe(true);
 });

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { executionFetch, localAuthorizedFetch, usesLocalDocker } from "../lib/executionTransport.mjs";
 
 async function readResponse(response) {
@@ -10,6 +11,7 @@ async function readResponse(response) {
 export default function LocalDockerConnection() {
   const [message, setMessage] = useState("Checking this PC...");
   const [busy, setBusy] = useState(true);
+  const [checkAttempt, setCheckAttempt] = useState(0);
   const pending = useRef(false);
   const activeRequest = useRef(null);
   const mounted = useRef(false);
@@ -20,6 +22,8 @@ export default function LocalDockerConnection() {
     const controller = new AbortController();
     activeRequest.current = controller;
     let active = true;
+    setBusy(true);
+    setMessage("Checking this PC...");
     const timer = setTimeout(() => controller.abort(), 15000);
     executionFetch("/api/health", { signal: controller.signal })
       .then(readResponse)
@@ -27,7 +31,7 @@ export default function LocalDockerConnection() {
       .catch((error) => { if (active) setMessage(`${error.message} If local access is blocked, allow it in your browser's site permissions.`); })
       .finally(() => { clearTimeout(timer); if (active) setBusy(false); });
     return () => { active = false; mounted.current = false; clearTimeout(timer); activeRequest.current?.abort(); };
-  }, []);
+  }, [checkAttempt]);
   if (!usesLocalDocker) return null;
 
   async function updateApproval(revoke = false) {
@@ -59,6 +63,8 @@ export default function LocalDockerConnection() {
       <h2>Use this PC</h2>
       <p>Allow your signed-in DockVision account to run tests on this PC. Approve browser local-device access if asked. No keys or connection secrets are needed. Docker and the DockVision service must be running.</p>
       <p>Approval is saved on this PC for your account. Signing in again reconnects automatically; approving does not start a test.</p>
+      <p>New PC or service not running? <Link to="/setup">Set up DockVision with Docker</Link>. No Windows installer is required.</p>
+      <button className="btn" disabled={busy} onClick={() => setCheckAttempt((value) => value + 1)}>Check connection again</button>
       <button className="btn" disabled={busy} onClick={() => updateApproval()}>{busy ? "Checking connection..." : "Allow this PC"}</button>
       <button className="btn" disabled={busy} onClick={() => updateApproval(true)}>Revoke PC access</button>
       <p role="status">{message}</p>

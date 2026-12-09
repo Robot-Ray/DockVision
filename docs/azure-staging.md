@@ -2,6 +2,11 @@
 
 ## Current access policy
 
+For website-led Docker onboarding, see [Docker setup release](docker-website-setup.md).
+The optional `DOCKVISION_DESKTOP_IMAGE` setting enables the download only with a
+published `ghcr.io/robot-ray/dockvision-local@sha256:...` release. Leave it unset
+until the image is public and verified; no installer signing service is required.
+
 The extra HTTP Basic staging gate is removed. HTML, assets, and health are public;
 users sign in through normal DockVision accounts. `DOCKVISION_STAGING_PASSWORD`
 is no longer read or required, even if an old Azure setting remains configured.

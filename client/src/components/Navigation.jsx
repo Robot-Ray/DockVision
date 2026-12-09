@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "../NavBar.css";
 import logo from "../assets/logo2.png";
+import { usesLocalDocker } from "../lib/executionTransport.mjs";
 
 const API_BASE_URL = "/api/auth";
 
@@ -106,6 +107,7 @@ const Navigation = () => {
       </div>
 
       <ul className="nav-links">
+        {usesLocalDocker && location.pathname !== "/setup" && <li><Link to="/setup" className="hover-underline">Set up this PC</Link></li>}
         {location.pathname !== "/about" && (
           <li>
             <Link to="/about" className="hover-underline">

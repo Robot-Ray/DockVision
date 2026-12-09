@@ -15,6 +15,7 @@ import Profile from "./pages/Profile.jsx";
 import Devices from "./pages/Devices.jsx";
 import RemoteRuns from "./pages/RemoteRuns.jsx";
 import PublicSite from "./pages/PublicSite.jsx";
+import DockerSetup from "./pages/DockerSetup.jsx";
 
 /**
  * Central router.
@@ -34,6 +35,7 @@ function App() {
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/setup" element={<DockerSetup />} />
         <Route path="/confirmation" element={<Confirmation />} />
         <Route path="/configuration-settings" element={<ConfigurationSettings />} />
         <Route path="/running-test" element={<TestPage />} />

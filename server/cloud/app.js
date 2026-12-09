@@ -5,6 +5,7 @@ const { createDeviceRouters } = require("./devices");
 const cookieParser = require("cookie-parser");
 const { createRequireAuthenticatedUser } = require("../middleware/requireAuthenticatedUser");
 const { issueTicket } = require("../lib/localExecutionTicket");
+const { createDesktopCompose } = require("./desktopSetup");
 
 const UNAVAILABLE = {
   success: false, code: "EXECUTION_NOT_CONFIGURED",
@@ -47,6 +48,15 @@ function createCloudApp({ db, configuration, frontendRoot, mail, deviceStore, co
       return res.status(403).json({ success: false, code: "ORIGIN_REJECTED", message: "A same-origin request is required." });
     }
     return next();
+  });
+  app.get("/api/local-execution/setup", (req, res) => {
+    res.json({ available: Boolean(configuration.desktopImage) });
+  });
+  app.get("/api/local-execution/compose", (req, res) => {
+    if (!configuration.desktopImage) return res.status(503).json({ message: "The Docker setup download is not published yet." });
+    res.set("Content-Disposition", 'attachment; filename="dockvision-compose.yaml"');
+    // JSON is valid YAML and avoids a second serializer for this Compose document.
+    return res.json(createDesktopCompose(configuration));
   });
   app.post("/api/local-execution/ticket", cookieParser(), createRequireAuthenticatedUser({ db }), express.json({ limit: "2kb" }), (req, res) => {
     const encodedKey = process.env.DOCKVISION_LOCAL_SIGNING_KEY;

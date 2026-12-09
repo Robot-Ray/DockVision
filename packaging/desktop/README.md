@@ -1,7 +1,11 @@
 # Hosted Dashboard + local Docker package
 
-Implementation candidate; not published or verified on a second PC. No Windows
-helper installer is used. Docker Desktop and this service must be started manually.
+Implementation candidate; not published or verified on a second PC. The hosted
+website's `/setup` flow uses a prebuilt-image Compose download after an operator
+enables a published release. See [website-led setup](../../docs/docker-website-setup.md)
+for release gates and the user flow. The source build below is for developers,
+not the recommended end-user onboarding. No Windows helper installer is used.
+Docker Desktop and this service must be started manually.
 The website keeps accounts; tests, uploaded inputs, logs and results go directly
 from the browser to this PC. This is NOT the experimental cloud command queue.
 
