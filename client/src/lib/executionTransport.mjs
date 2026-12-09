@@ -28,8 +28,9 @@ export async function executionFetch(input, options = {}) {
     method: "POST", credentials: "include", signal,
     headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tokenHash }),
   });
-  const data = await authorization.json();
+  const data = await authorization.json().catch(() => ({}));
   if (!authorization.ok) throw new Error(data.message || "Sign in again to authorize local execution.");
+  if (typeof data.ticket !== "string" || !data.ticket) throw new Error("The website did not return account authorization. Sign in again and retry the connection.");
   const headers = new Headers(options.headers);
   headers.set("Authorization", `Bearer ${token}`);
   headers.set("X-DockVision-Ticket", data.ticket);

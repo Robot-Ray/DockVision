@@ -49,8 +49,13 @@ platform; a passing backend check is not guest readiness.
 
 6. Visit the domain, sign in, open Dashboard, and paste that secret into **Connect
    this PC**. Allow local/loopback access when the browser prompts. Treat the
-   secret like a password; it stays in tab session storage and is not sent to the
-   website. Close the tab/logout/disconnect to clear it. Do not paste it into chats.
+    secret like a password; it stays in tab session storage and is not sent to the
+    website. The tab requests a fresh account ticket automatically for each local
+    request and checks a saved connection when Dashboard opens. Failed connection
+    checks retain the secret for retry; Disconnect clears it. Close the tab or
+    logout to clear it. Browser permission cannot be approved by the application.
+    A rejected website signature requires matching operator keys, not a new local
+    secret or bypassing authorization. Do not paste secrets into chats.
 7. Refresh Recent Test Runs. Prepare a test normally. First launch creates/boots
    the Dockurr-based Windows service and its OEM guest agent. Initial installation
    can exceed the five-minute readiness wait; inspect local Windows console at

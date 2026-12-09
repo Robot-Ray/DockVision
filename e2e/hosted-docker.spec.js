@@ -56,3 +56,35 @@ test("local artifact previews use authorized blobs rather than hosted or credent
   await expect(page.getByRole("link", { name: "Open Full Size" })).toHaveAttribute("href", /^blob:/);
   expect(await page.locator("body").innerHTML()).not.toContain(token);
 });
+
+test("saved connection authorizes automatically and reports signature rejection without dropping the secret", async ({ page }) => {
+  await page.addInitScript((value) => sessionStorage.setItem("dockvision-local-secret", value), token);
+  let reject = true;
+  await page.route("**/api/local-execution/ticket", (route) => route.fulfill({ json: { ticket: "fresh-fixture" } }));
+  await page.route("http://127.0.0.1:5001/**", (route) => {
+    expect(route.request().headers()["x-dockvision-ticket"]).toBe("fresh-fixture");
+    return route.fulfill(reject
+      ? { status: 401, json: { message: "Website authorization expired or rejected. Reconnect from DockVision." } }
+      : { json: { success: true, runs: [], windowsVm: { status: "stopped" } } });
+  });
+  await page.goto("/dashboard");
+  await expect(page.getByRole("status")).toContainText("Website authorization expired or rejected");
+  expect(await page.evaluate(() => sessionStorage.getItem("dockvision-local-secret"))).toBe(token);
+  reject = false;
+  await page.getByRole("button", { name: "Connect local Docker" }).click();
+  await expect(page.getByRole("status")).toContainText("Connected.");
+  await page.reload();
+  await expect(page.getByRole("status")).toContainText("Connected.");
+});
+
+test("website authorization failure never sends the connection secret to localhost", async ({ page }) => {
+  let localRequests = 0;
+  await page.route("**/api/local-execution/ticket", (route) => route.fulfill({ status: 401, json: { message: "Sign in again." } }));
+  await page.route("http://127.0.0.1:5001/**", (route) => { localRequests++; return route.abort(); });
+  await page.goto("/dashboard");
+  await page.getByLabel("Docker connection secret").fill(token);
+  await page.getByRole("button", { name: "Connect local Docker" }).click();
+  await expect(page.getByRole("status")).toContainText("Sign in again.");
+  expect(localRequests).toBe(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("dockvision-local-secret"))).toBe(token);
+});
