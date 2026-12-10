@@ -228,6 +228,7 @@ const Dashboard = () => {
       //prevents users from bypassing sign in when adding "/dashboard" in the address bar
       if (!response.ok) {
         navigate("/", { replace: true });
+        return;
       }
 
       const data = await response.json();
@@ -722,7 +723,7 @@ const Dashboard = () => {
 
       <div className="Dashboard-wrapper">
         <main className="Dashboard-page">
-          <LocalDockerConnection />
+          {user && <LocalDockerConnection key={user.user_id} userId={user.user_id} />}
           <div className="card">
             <div className="card-header">
               <div className="card-title">Create New Test Run</div>

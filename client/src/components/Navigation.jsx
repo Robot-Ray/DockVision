@@ -94,6 +94,7 @@ const Navigation = () => {
       setUser(null);
       sessionStorage.removeItem("dockvision-current-run");
       sessionStorage.removeItem("dockvision-local-secret");
+      sessionStorage.removeItem("dockvision-connection-dismissed");
       navigate("/login");
     }
   }
@@ -107,7 +108,7 @@ const Navigation = () => {
       </div>
 
       <ul className="nav-links">
-        {usesLocalDocker && location.pathname !== "/setup" && <li><Link to="/setup" className="hover-underline">Set up this PC</Link></li>}
+        {usesLocalDocker && user && <li><Link to="/dashboard?connect=1" className="hover-underline">This PC</Link></li>}
         {location.pathname !== "/about" && (
           <li>
             <Link to="/about" className="hover-underline">

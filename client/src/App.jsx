@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import TitlePage from "./pages/TitlePage.jsx";
 import About from "./pages/About.jsx";
 import Contact from "./pages/Contact.jsx";
@@ -15,7 +15,6 @@ import Profile from "./pages/Profile.jsx";
 import Devices from "./pages/Devices.jsx";
 import RemoteRuns from "./pages/RemoteRuns.jsx";
 import PublicSite from "./pages/PublicSite.jsx";
-import DockerSetup from "./pages/DockerSetup.jsx";
 
 /**
  * Central router.
@@ -35,7 +34,7 @@ function App() {
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/setup" element={<DockerSetup />} />
+        <Route path="/setup" element={<Navigate to="/dashboard?connect=1" replace />} />
         <Route path="/confirmation" element={<Confirmation />} />
         <Route path="/configuration-settings" element={<ConfigurationSettings />} />
         <Route path="/running-test" element={<TestPage />} />

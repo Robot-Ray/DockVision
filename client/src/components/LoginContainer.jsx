@@ -54,7 +54,8 @@ export default function LoginContainer() {
         throw new Error(data.message || "Login failed");
       }
     
-      navigate("/dashboard"); 
+      sessionStorage.removeItem("dockvision-connection-dismissed");
+      navigate("/dashboard");
     
     } catch (error) {
       setErrorMessage(error.message || "Login failed");

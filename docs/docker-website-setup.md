@@ -45,7 +45,12 @@ The approved-PC connection path remains available in either state.
 
 ## User flow
 
-1. Start Docker Desktop, visit `/setup`, and read the prerequisites.
+1. Sign in and open Dashboard. A connection check runs when the authenticated
+   dashboard mounts, including refresh or session restoration. An approved PC
+   stays compact; an unapproved or unreachable PC opens the connection panel.
+   Approval is explicit and never starts a test. Browser local-device permission
+   is separate from account approval. `/setup` redirects to
+   `/dashboard?connect=1`, opening the panel and its install/start instructions.
 2. Existing users should start their existing service and check connection, not
    use this as an upgrade. Never replace another installation's Compose file.
 3. New users download `dockvision-compose.yaml`, keep it in a permanent folder,
@@ -58,9 +63,19 @@ The approved-PC connection path remains available in either state.
    command reuses the downloaded configuration; do not delete storage to retry.
    Port conflicts, existing Compose projects or uncertain ownership require
    diagnosis, not forced takeover.
-5. Sign in, approve browser local access when requested, and select Allow this PC.
-   Check connection again is read-only and never launches or cancels a run.
-6. Return to Dashboard. Existing Windows preparation and run admission apply.
+5. Approve browser local access when requested, retry the connection, and select
+   Allow this PC when the service reports account approval is required. An
+   unreachable service may be stopped, missing, or blocked by browser permissions;
+   the UI does not infer which from a failed request. Check connection again is
+   read-only and never launches or cancels a run.
+6. Not now collapses the panel for that account in this tab's session. Refresh
+   still checks connectivity without reopening a dismissed prompt. A successful
+   explicit sign-in or sign-out clears dismissal; another account does not inherit
+   it. The This PC connection control and navigation's This PC link reopen the
+   controls, install/start help, retries, and revocation. Approval itself remains
+   saved locally, not in this UI dismissal state.
+7. Refresh dashboard readiness after connecting. Existing Windows preparation and
+   run admission apply. Revocation does not cancel an accepted run.
 
 The Compose project is `dockvision-desktop`; its Windows project remains
 `dockvision-desktop-vm`. API port 5001 and Windows console/RDP ports are loopback

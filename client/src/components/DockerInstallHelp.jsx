@@ -1,11 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import Navigation from "../components/Navigation.jsx";
-import LocalDockerConnection from "../components/LocalDockerConnection.jsx";
 import { START_COMMAND } from "../lib/dockerSetupCommand.mjs";
-import "../About.css";
 
-export default function DockerSetup() {
+export default function DockerInstallHelp() {
   const [availability, setAvailability] = useState("loading");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -21,14 +17,12 @@ export default function DockerSetup() {
     return () => { active = false; clearTimeout(timer); controller.abort(); };
   }, [attempt]);
 
-  return <>
-    <Navigation />
-    <main className="about-page">
-      <h1>Set up this PC with Docker</h1>
+  return <section aria-label="Install or start DockVision">
+      <h3>Install or start DockVision</h3>
       <p>No Windows installer, Git, Node, source build, or connection keys. Docker downloads the local service; your test files and results stay on this PC.</p>
       <section aria-labelledby="existing-setup">
         <h2 id="existing-setup">Already using DockVision?</h2>
-        <p>Start Docker Desktop and your existing DockVision service, then check the connection below. Do not run new setup over an existing installation or use it as an upgrade. Finish active tests before changing services. Keep your existing Compose file, disks and artifacts.</p>
+        <p>Start Docker Desktop and your existing DockVision service, then check the connection again. Do not run new setup over an existing installation or use it as an upgrade. Finish active tests before changing services. Keep your existing Compose file, disks and artifacts.</p>
       </section>
       <section aria-labelledby="requirements">
         <h2 id="requirements">1. Check requirements</h2>
@@ -52,15 +46,13 @@ export default function DockerSetup() {
       </section>}
       <section aria-labelledby="approve-setup">
         <h2 id="approve-setup">4. Sign in and approve this PC</h2>
-        <p><Link to="/login">Sign in</Link>, allow local-device access if your browser asks, then use Allow this PC below. Checking or approving never launches a test.</p>
+        <p>Allow local-device access if your browser asks, then use Allow this PC in the connection panel. Checking or approving never launches a test.</p>
         <p>If the service cannot be reached, it may be missing, stopped, or blocked by browser permissions. A browser connection failure alone cannot tell us which. Check Docker Desktop and your site permissions; do not disable browser security.</p>
-        <LocalDockerConnection />
       </section>
       <section aria-labelledby="windows-setup">
         <h2 id="windows-setup">5. Return to your dashboard</h2>
-        <p><Link to="/dashboard">Open Dashboard</Link> and refresh readiness after connecting. Windows is prepared on demand through the existing run flow, not by approving the PC. First Windows installation can exceed the readiness wait. A running container alone does not mean Windows is ready. Never blindly retry an uncertain test launch.</p>
+        <p>Refresh dashboard readiness after connecting. Windows is prepared on demand through the existing run flow, not by approving the PC. First Windows installation can exceed the readiness wait. A running container alone does not mean Windows is ready. Never blindly retry an uncertain test launch.</p>
         <p>Disks and results persist locally. Revoking approval or closing the website does not cancel accepted tests. Never use volume deletion or Docker pruning as a setup fix.</p>
       </section>
-    </main>
-  </>;
+    </section>;
 }
