@@ -14,7 +14,8 @@ test("desktop package restricts ports, preserves explicit storage and keeps sign
   assert.doesNotMatch(compose, /DOCKVISION_WEBSITE_PUBLIC_KEY/);
   assert.doesNotMatch(compose, /DOCKVISION_LOCAL_SIGNING_KEY/);
   assert.doesNotMatch(windows, /container_name:/);
-  for (const port of [8006, 3389]) assert.ok(windows.includes(`127.0.0.1:${port}:${port}`));
+  assert.match(windows, /target: 8006\s+host_ip: 127\.0\.0\.1\s+protocol: tcp/);
+  assert.doesNotMatch(windows, /published:|3389|127\.0\.0\.1:8006:8006/);
   assert.match(windows, /ghcr\.io\/alyaver\/dockvision-windows-base:0\.1\.0/);
   const dockerfile = read("packaging/desktop/Dockerfile");
   assert.match(dockerfile, /server\/execution\/browserService.js/);

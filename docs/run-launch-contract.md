@@ -85,6 +85,15 @@ with the Ticket 1 author when merging; do not introduce a parallel validator.
 
 ## Admission
 
+Desktop VM networking does not participate in run admission: the guest agent and
+shared-storage handoff remain authoritative. The desktop package publishes no
+host RDP ports and lets Docker allocate a loopback host port for console TCP 8006.
+VM status `hostPorts` reports inspected loopback mappings (`null` when absent),
+not fixed defaults. A published console port is not evidence of guest readiness.
+The local website API remains on loopback port 5001. Existing development Compose
+files retain their explicit mappings; installed desktop images need an explicit
+image update to receive the new configuration, with no active run interrupted.
+
 1. Validate the request, built-in plan or custom JSON, and resolve run options.
 2. Acquire the process-local admission queue for the shared directory.
 3. Reject an active or indeterminate run without altering its files.

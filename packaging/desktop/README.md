@@ -63,9 +63,10 @@ platform; a passing backend check is not guest readiness.
    permission cannot be approved by the application. No test launches on approval.
 7. Refresh Recent Test Runs. Prepare a test normally. First launch creates/boots
    the Dockurr-based Windows service and its OEM guest agent. Initial installation
-   can exceed the five-minute readiness wait; inspect local Windows console at
-   `http://127.0.0.1:8006`, wait for setup, then retry only after an explicit
-   non-admission response. Never blindly retry uncertain launch acceptance.
+   can exceed the five-minute readiness wait. Find the current local console
+   address with `docker port dockvision-desktop-vm-windows-1 8006/tcp` and open
+   `http://127.0.0.1:<assigned-port>`. Wait for setup, then retry only after an
+   explicit non-admission response. Never blindly retry uncertain launch acceptance.
 
 History and all run artifacts are under the configured artifacts directory's
 `runs` subdirectory. Browser folder export/download remains available as a separate
@@ -95,7 +96,13 @@ image does not migrate an existing Windows disk or its guest dependencies.
 
 ## Security boundary and limits
 
-- API and Windows console/RDP ports bind only to 127.0.0.1. Do not expose them to LAN.
+- API port 5001 stays fixed on 127.0.0.1. Docker allocates an available loopback
+  host port for the Windows console (container TCP 8006); it can change after
+  container recreation. Host RDP ports are not published: automation uses shared
+  files and the guest agent, not host RDP. Do not expose the console to the LAN.
+- VM status reports discovered loopback ports in `hostPorts`; absent/unpublished
+  mappings are `null`, not guessed defaults. A console mapping is not proof of
+  Windows or guest-agent readiness.
 - Local execution requests require exact website Origin, loopback Host, persistent
   account approval and a signed 60-second account ticket bound to a one-use random
   local challenge. Challenges expire after 60 seconds and are capped at 256 pending

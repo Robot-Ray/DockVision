@@ -22,11 +22,18 @@ const WINDOWS_VM_RUNTIME_PATH = path.join(
 );
 const WINDOWS_VM_SERVICE_NAME = "windows";
 const WINDOWS_VM_CONTAINER_NAME = "windows";
-const WINDOWS_VM_HOST_PORTS = {
-  webConsole: 8006,
-  rdpTcp: 3389,
-  rdpUdp: 3389,
-};
+function readHostPorts(ports) {
+  function publishedPort(key) {
+    const binding = ports?.[key]?.find((item) => ["127.0.0.1", "::1"].includes(item.HostIp));
+    const value = Number(binding?.HostPort);
+    return Number.isInteger(value) && value > 0 && value <= 65535 ? value : null;
+  }
+  return {
+    webConsole: publishedPort("8006/tcp"),
+    rdpTcp: publishedPort("3389/tcp"),
+    rdpUdp: publishedPort("3389/udp"),
+  };
+}
 const RUNTIME_FILE_NAMES = [
   "vm-notepad-runner.py",
   "ensure-python-runtime.ps1",
@@ -107,8 +114,8 @@ async function syncWindowsVmRuntimeManifest() {
   return manifest;
 }
 
-async function getWindowsVmContainerId(options) {
-  const { stdout } = await runDockerCommand([
+async function getWindowsVmContainerId(options, dockerCommand) {
+  const { stdout } = await dockerCommand([
     "compose",
     "-f",
     WINDOWS_VM_COMPOSE_PATH,
@@ -120,23 +127,25 @@ async function getWindowsVmContainerId(options) {
   return stdout.trim() || null;
 }
 
-async function inspectWindowsVmContainer(containerReference, options) {
+async function inspectWindowsVmContainer(containerReference, options, dockerCommand) {
   if (!containerReference) {
     return null;
   }
 
-  const { stdout } = await runDockerCommand([
+  const { stdout } = await dockerCommand([
     "inspect",
     containerReference,
     "--format",
-    "{{json .State}}",
+    '{{json .State}}\n{{json .NetworkSettings.Ports}}',
   ], options);
 
   const normalizedValue = stdout.trim();
-  return normalizedValue ? JSON.parse(normalizedValue) : null;
+  if (!normalizedValue) return null;
+  const [state, ports] = normalizedValue.split(/\r?\n/);
+  return { state: JSON.parse(state), ports: JSON.parse(ports) };
 }
 
-async function getWindowsVmStatus({ readOnly = false } = {}) {
+async function getWindowsVmStatus({ readOnly = false, dockerCommand = runDockerCommand } = {}) {
   // Status calls should stay informative even when Docker itself is the problem,
   // so readiness polling receives a structured "docker-error" state instead of
   // a generic 500 whenever we can classify the failure locally.
@@ -144,7 +153,7 @@ async function getWindowsVmStatus({ readOnly = false } = {}) {
 
   let containerId = null;
   try {
-    containerId = await getWindowsVmContainerId(readOnly ? { timeout: 10000 } : undefined);
+    containerId = await getWindowsVmContainerId(readOnly ? { timeout: 10000 } : undefined, dockerCommand);
   } catch (error) {
     return {
       available: false,
@@ -155,7 +164,7 @@ async function getWindowsVmStatus({ readOnly = false } = {}) {
       serviceName: WINDOWS_VM_SERVICE_NAME,
       composeFile: WINDOWS_VM_COMPOSE_PATH,
       sharedRoot: WINDOWS_VM_SHARED_ROOT,
-      hostPorts: WINDOWS_VM_HOST_PORTS,
+      hostPorts: readHostPorts(null),
       runtime,
       message: error.message,
     };
@@ -171,13 +180,14 @@ async function getWindowsVmStatus({ readOnly = false } = {}) {
       serviceName: WINDOWS_VM_SERVICE_NAME,
       composeFile: WINDOWS_VM_COMPOSE_PATH,
       sharedRoot: WINDOWS_VM_SHARED_ROOT,
-      hostPorts: WINDOWS_VM_HOST_PORTS,
+      hostPorts: readHostPorts(null),
       runtime,
       message: "Windows VM service has not been created yet.",
     };
   }
 
-  const state = await inspectWindowsVmContainer(containerId, readOnly ? { timeout: 10000 } : undefined);
+  const inspected = await inspectWindowsVmContainer(containerId, readOnly ? { timeout: 10000 } : undefined, dockerCommand);
+  const state = inspected?.state;
   const status = String(state?.Status || "unknown").toLowerCase();
 
   return {
@@ -189,7 +199,7 @@ async function getWindowsVmStatus({ readOnly = false } = {}) {
     serviceName: WINDOWS_VM_SERVICE_NAME,
     composeFile: WINDOWS_VM_COMPOSE_PATH,
     sharedRoot: WINDOWS_VM_SHARED_ROOT,
-    hostPorts: WINDOWS_VM_HOST_PORTS,
+    hostPorts: readHostPorts(inspected?.ports),
     runtime,
     startedAt: state?.StartedAt || null,
     finishedAt: state?.FinishedAt || null,
@@ -226,7 +236,6 @@ async function ensureWindowsVmRunning() {
 module.exports = {
   WINDOWS_VM_COMPOSE_PATH,
   WINDOWS_VM_CONTAINER_NAME,
-  WINDOWS_VM_HOST_PORTS,
   WINDOWS_VM_SERVICE_NAME,
   ensureWindowsVmRunning,
   getWindowsVmStatus,

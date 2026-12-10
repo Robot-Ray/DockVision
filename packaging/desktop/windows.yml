@@ -5,9 +5,10 @@ services:
     pull_policy: missing
     restart: "no"
     ports:
-      - "127.0.0.1:8006:8006"
-      - "127.0.0.1:3389:3389/tcp"
-      - "127.0.0.1:3389:3389/udp"
+      # Docker allocates the host port; host RDP is not needed by the guest agent.
+      - target: 8006
+        host_ip: 127.0.0.1
+        protocol: tcp
     environment:
       VERSION: "10l"
       RAM_SIZE: "4G"

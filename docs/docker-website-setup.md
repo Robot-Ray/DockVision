@@ -88,14 +88,42 @@ The approved-PC connection path remains available in either state.
    run admission apply. Revocation does not cancel an accepted run.
 
 The Compose project is `dockvision-desktop`; its Windows project remains
-`dockvision-desktop-vm`. API port 5001 and Windows console/RDP ports are loopback
-only. Disks and artifacts use `C:/DockVision/Desktop/windows` and
+`dockvision-desktop-vm`. API port 5001 remains fixed on loopback. In the next local
+image release, Docker allocates an available loopback host port for the Windows
+console (container TCP 8006); host RDP is no longer published. Discover the console
+with `docker port dockvision-desktop-vm-windows-1 8006/tcp`; use its assigned port
+in `http://127.0.0.1:<assigned-port>`, not a hard-coded 8006. Status `hostPorts`
+reports actual loopback mappings, with `null` for unpublished/unavailable ports.
+Disks and artifacts use `C:/DockVision/Desktop/windows` and
 `C:/DockVision/Desktop/artifacts`; approval uses the existing project connection
 volume. Startup is manual and restart policy stays `no` to avoid silently
 reclaiming uncertain execution ownership. Docker socket access grants powerful
 local authority; the user must trust the package and website.
 
 ## Verification and remaining gates
+
+### Port-allocation release and existing installations
+
+This port change is bundled in the local execution image; deploying only the
+website does not update installed PCs or the currently pinned download image.
+Publish a new immutable desktop image using the existing release workflow, then
+enable its digest only after release validation. Existing 0.2.0 installations
+retain their old mappings until explicitly upgraded; the initial-setup `.cmd`
+is not an upgrade tool and must not be run over them.
+
+For an existing installation, first confirm no active/indeterminate run, preserve
+the Compose file, project names, bind sources, connection volume and all run data,
+then coordinate an explicit execution-image update. Applying the new VM Compose
+configuration on a later start can recreate the VM container and change the
+console port. Do not interrupt an active guest or force takeover of execution
+ownership; retain disks/artifacts and never delete volumes or active pointers as
+an upgrade step. No automatic upgrade or VM restart is provided by this change.
+
+Before release, verify on a disposable second PC with host ports 3389 and 8006
+already occupied: VM creation must not reserve either fixed host port, its console
+must be reachable only on its Docker-assigned loopback port, and the existing
+services must remain untouched. Repeat console discovery after container
+recreation. This is a manual acceptance gate, not exercised by routine tests.
 
 Automated commands from the repository root:
 
