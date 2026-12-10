@@ -4,7 +4,7 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { readDesktopImage, createDesktopCompose } = require("../cloud/desktopSetup");
+const { readDesktopImage, createDesktopCompose, createDesktopLauncher } = require("../cloud/desktopSetup");
 const { createCloudApp } = require("../cloud/app");
 const image = `ghcr.io/robot-ray/dockvision-local@sha256:${"a".repeat(64)}`;
 const origin = "https://fixture.example";
@@ -53,7 +53,66 @@ test("setup availability and attachment require no account, never perform databa
       assert.deepEqual(await download.json(), createDesktopCompose({ origin, desktopImage }));
     }
     const ticket = await fetch(`${base}/api/local-execution/ticket`, { method: "POST", headers: { origin } });
+    const launcher = await fetch(`${base}/api/local-execution/launcher`);
+    assert.equal(launcher.status, desktopImage ? 200 : 503);
+    assert.equal(launcher.headers.get("cache-control"), "no-store");
+    if (desktopImage) {
+      assert.match(launcher.headers.get("content-disposition"), /attachment; filename="dockvision-start.cmd"/);
+      assert.equal(await launcher.text(), await createDesktopLauncher({ origin, desktopImage }));
+    }
     assert.equal(ticket.status, 401);
+  }
+});
+
+test("downloaded non-exe launcher parses and runs guards with stubbed host actions, preserving files", { skip: process.platform !== "win32" }, async (t) => {
+  const launcher = await createDesktopLauncher({ origin, desktopImage: image });
+  assert.doesNotMatch(launcher, /ExecutionPolicy|Start-Process|Remove-Item|docker.*(?:prune|down)|https?:\/\//);
+  const script = launcher.split(/\r\n# DOCKVISION_SCRIPT\r\n/)[1];
+  assert.ok(script);
+  // Exercise exactly the extraction expression used by the downloaded batch file.
+  const extraction = launcher.split("\r\n").find((line) => line.startsWith("powershell.exe"));
+  const expression = extraction.match(/-Command "(.*)"$/)[1];
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dockvision-launcher-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const launcherFile = path.join(root, "dockvision-start.cmd");
+  fs.writeFileSync(launcherFile, launcher);
+  for (const scenario of ["fresh", "existing-file", "storage", "engine", "project", "port", "failed-start"]) {
+    const cwd = path.join(root, scenario);
+    fs.mkdirSync(cwd);
+    if (scenario === "existing-file") fs.writeFileSync(path.join(cwd, "dockvision-compose.yaml"), "preserve me");
+    const harness = `
+      $env:DOCKVISION_LAUNCHER = '${launcherFile.replace(/'/g, "''")}'
+      $scenario = '${scenario}'
+      $script:actions = @()
+      function Test-Path { param($LiteralPath)
+        if ($LiteralPath -eq '.\\dockvision-compose.yaml') { return [IO.File]::Exists((Join-Path (Get-Location) 'dockvision-compose.yaml')) }
+        return $scenario -eq 'storage'
+      }
+      function docker {
+        $global:LASTEXITCODE = 0
+        if ($args[0] -eq 'info') { if ($scenario -eq 'engine') { return 'windows/amd64' }; return 'linux/amd64' }
+        if ($args[1] -eq 'ls') { if ($scenario -eq 'project') { return '[{"Name":"dockvision-desktop"}]' }; return '[]' }
+        $script:actions += 'start'
+        if ($scenario -eq 'failed-start') { $global:LASTEXITCODE = 1 }
+      }
+      function Get-NetTCPConnection { param($LocalPort, $State, $ErrorAction)
+        if ($scenario -eq 'port') { return @{ LocalPort = 5001 } }
+      }
+      function New-Item { $script:actions += 'create' }
+      function Write-Host { }
+      ${expression}
+      @{ actions = @($script:actions) } | ConvertTo-Json -Compress
+    `;
+    const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(harness, "utf16le").toString("base64")], { cwd, encoding: "utf8", timeout: 15000 });
+    // Failed setup exits before the report but must leave its configuration intact.
+    if (scenario === "fresh") {
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(JSON.parse(result.stdout.trim()).actions, ["create", "start"]);
+    } else assert.equal(result.status, 1, `${scenario}: ${result.stdout} ${result.stderr}`);
+    const file = path.join(cwd, "dockvision-compose.yaml");
+    if (scenario === "existing-file") assert.equal(fs.readFileSync(file, "utf8"), "preserve me");
+    else if (scenario === "storage") assert.equal(fs.existsSync(file), false);
+    else assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), createDesktopCompose({ origin, desktopImage: image }));
   }
 });
 

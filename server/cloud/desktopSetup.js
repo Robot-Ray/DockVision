@@ -43,4 +43,28 @@ function createDesktopCompose({ origin, desktopImage }) {
   };
 }
 
-module.exports = { readDesktopImage, createDesktopCompose };
+async function createDesktopLauncher(configuration) {
+  // Share the exact guarded setup block with the optional website help.
+  const { START_COMMAND } = await import("../../client/src/lib/dockerSetupCommand.mjs");
+  const compose = Buffer.from(JSON.stringify(createDesktopCompose(configuration), null, 2)).toString("base64");
+  const script = `$ErrorActionPreference = "Stop"
+try {
+  if (Test-Path -LiteralPath ".\\dockvision-compose.yaml") { throw "A setup file already exists here. Use your existing setup; do not overwrite it." }
+  if (Test-Path -LiteralPath "C:\\DockVision\\Desktop") { throw "DockVision storage already exists. Use your existing setup; do not overwrite it." }
+  $file = [IO.File]::Open((Join-Path (Get-Location) "dockvision-compose.yaml"), [IO.FileMode]::CreateNew)
+  try {
+    $bytes = [Convert]::FromBase64String('${compose}')
+    $file.Write($bytes, 0, $bytes.Length)
+  } finally { $file.Dispose() }
+  ${START_COMMAND}
+  Write-Host "DockVision service started. Return to the website, check connection and approve this PC. Windows readiness is checked separately."
+} catch {
+  Write-Host $_.Exception.Message
+  Write-Host "Keep any setup files and storage. Do not delete data to retry."
+  exit 1
+}`;
+  // A user-opened batch file, not a browser-executed command or policy bypass.
+  return `@echo off\r\nsetlocal\r\nset "DOCKVISION_LAUNCHER=%~f0"\r\npushd "%~dp0"\r\nif errorlevel 1 exit /b 1\r\npowershell.exe -NoProfile -Command "& ([scriptblock]::Create(([IO.File]::ReadAllText($env:DOCKVISION_LAUNCHER) -split '(?m)^# DOCKVISION_SCRIPT\\r?$',2)[1]))"\r\nset "result=%errorlevel%"\r\npopd\r\npause\r\nexit /b %result%\r\n# DOCKVISION_SCRIPT\r\n${script.replace(/\r?\n/g, "\r\n")}\r\n`;
+}
+
+module.exports = { readDesktopImage, createDesktopCompose, createDesktopLauncher };

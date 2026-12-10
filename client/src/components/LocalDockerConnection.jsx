@@ -17,7 +17,10 @@ export default function LocalDockerConnection({ userId }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get("connect") === "1";
   const [expanded, setExpanded] = useState(false);
-  const [showHelp, setShowHelp] = useState(requested);
+  const [showHelp, setShowHelp] = useState(false);
+  const [showDownload, setShowDownload] = useState(false);
+  const dialog = useRef(null);
+  const trigger = useRef(null);
   const [connectionState, setConnectionState] = useState("checking");
   const [message, setMessage] = useState("Checking this PC...");
   const [busy, setBusy] = useState(true);
@@ -28,7 +31,6 @@ export default function LocalDockerConnection({ userId }) {
   useEffect(() => {
     if (requested) {
       setExpanded(true);
-      setShowHelp(true);
     }
   }, [requested]);
   useEffect(() => {
@@ -56,7 +58,27 @@ export default function LocalDockerConnection({ userId }) {
       .finally(() => { clearTimeout(timer); if (active) setBusy(false); });
     return () => { active = false; mounted.current = false; clearTimeout(timer); activeRequest.current?.abort(); };
   }, [checkAttempt, userId]);
+  useEffect(() => {
+    if (!usesLocalDocker || !dialog.current) return;
+    if (expanded && !dialog.current.open) dialog.current.showModal();
+    if (!expanded && dialog.current.open) {
+      dialog.current.close();
+      trigger.current?.focus();
+    }
+  }, [expanded]);
   if (!usesLocalDocker) return null;
+
+  function dismiss() {
+    sessionStorage.setItem("dockvision-connection-dismissed", String(userId));
+    setExpanded(false);
+    setShowHelp(false);
+    setShowDownload(false);
+    if (requested) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("connect");
+      setSearchParams(next, { replace: true });
+    }
+  }
 
   async function updateApproval(revoke = false) {
     if (pending.current) return;
@@ -97,28 +119,23 @@ export default function LocalDockerConnection({ userId }) {
 
   return <section className="card" aria-label="Local Docker connection">
     <div className="card-body">
-      <p role="status">{expanded ? message : connectionState === "connected" ? "Connected. This PC is approved for your account." : connectionState === "checking" ? "Checking this PC..." : "This PC is not connected."}</p>
-      <button className="btn" aria-expanded={expanded} aria-controls="pc-connection-details" onClick={() => setExpanded((value) => !value)}>This PC connection</button>
-      {expanded && <div id="pc-connection-details">
-      <h2>{connectionState === "approval" ? "Allow this account to use this PC" : connectionState === "connected" ? "This PC is connected" : "Connect this PC"}</h2>
-      <p>Allow your signed-in DockVision account to run tests on this PC. Approve browser local-device access if asked. No keys or connection secrets are needed. Docker and the DockVision service must be running.</p>
-      <p>Approval is saved on this PC for your account. Signing in again reconnects automatically; approving does not start a test.</p>
-      {connectionState === "unavailable" && <p>Could not connect. The service may be missing, stopped, or blocked by browser permissions; a failed request cannot distinguish these causes.</p>}
-      <button className="btn" disabled={busy} onClick={() => setCheckAttempt((value) => value + 1)}>Check connection again</button>
+      {!expanded && <p role="status">{connectionState === "connected" ? message : connectionState === "checking" ? "Checking this PC..." : "This PC is not connected."}</p>}
+      <button ref={trigger} className="btn" aria-haspopup="dialog" aria-expanded={expanded} aria-controls="pc-connection-details" onClick={() => setExpanded(true)}>Connect this PC</button>
+      <dialog ref={dialog} id="pc-connection-details" className="pc-connection-dialog" aria-labelledby="pc-connection-title" onCancel={(event) => { event.preventDefault(); dismiss(); }}>
+      {expanded && <>
+      <h2 id="pc-connection-title">{connectionState === "approval" ? "Allow this account to use this PC" : connectionState === "connected" ? "This PC is connected" : "Is DockVision installed on this PC?"}</h2>
+      <p role="status">{message}</p>
+      {connectionState === "approval" && <p>Approval lets your account use this PC. It does not start a test.</p>}
+      <button className="btn" disabled={busy} onClick={() => { setShowDownload(false); setCheckAttempt((value) => value + 1); }}>{connectionState === "unavailable" ? "Yes, connect" : "Check connection again"}</button>
+      <button className="btn" aria-expanded={showDownload} onClick={() => setShowDownload(true)}>No, download</button>
       {connectionState === "approval" && <button className="btn" disabled={busy} onClick={() => updateApproval()}>Allow this PC</button>}
       {connectionState === "connected" && <button className="btn" disabled={busy} onClick={() => updateApproval(true)}>Revoke PC access</button>}
-      <button className="btn" aria-expanded={showHelp} aria-controls="pc-install-help" onClick={() => setShowHelp((value) => !value)}>Install/start instructions</button>
-      <button className="btn" disabled={busy} onClick={() => {
-        sessionStorage.setItem("dockvision-connection-dismissed", String(userId));
-        setExpanded(false);
-        if (requested) {
-          const next = new URLSearchParams(searchParams);
-          next.delete("connect");
-          setSearchParams(next, { replace: true });
-        }
-      }}>Not now</button>
+      <button className="btn" aria-expanded={showHelp} aria-controls="pc-install-help" onClick={() => setShowHelp((value) => !value)}>Help</button>
+      <button className="btn" onClick={dismiss}>Not now</button>
+      {showDownload && <DockerInstallHelp compact />}
       {showHelp && <div id="pc-install-help"><DockerInstallHelp /></div>}
-      </div>}
+      </>}
+      </dialog>
     </div>
   </section>;
 }

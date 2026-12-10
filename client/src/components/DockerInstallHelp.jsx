@@ -1,9 +1,42 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { START_COMMAND } from "../lib/dockerSetupCommand.mjs";
 
-export default function DockerInstallHelp() {
+export default function DockerInstallHelp({ compact = false }) {
   const [availability, setAvailability] = useState("loading");
   const [attempt, setAttempt] = useState(0);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
+  const downloadRequest = useRef(null);
+  useEffect(() => () => {
+    downloadRequest.current?.abort();
+    downloadRequest.current = null;
+  }, []);
+  async function download() {
+    if (downloadRequest.current) return;
+    const controller = new AbortController();
+    downloadRequest.current = controller;
+    setDownloading(true);
+    setDownloadError("");
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch("/api/local-execution/launcher", { signal: controller.signal, cache: "no-store" });
+      if (!response.ok) throw new Error("Download unavailable. Please try again.");
+      const file = await response.blob();
+      if (controller.signal.aborted) return;
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "dockvision-start.cmd";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      if (downloadRequest.current) setDownloadError("Could not download setup. Please try again.");
+    } finally {
+      clearTimeout(timer);
+      if (downloadRequest.current) setDownloading(false);
+      downloadRequest.current = null;
+    }
+  }
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
@@ -16,6 +49,20 @@ export default function DockerInstallHelp() {
       .finally(() => clearTimeout(timer));
     return () => { active = false; clearTimeout(timer); controller.abort(); };
   }, [attempt]);
+
+  const downloadControls = <>
+    {availability === "loading" && <p>Checking download availability...</p>}
+    {availability === "ready" && <button className="btn" disabled={downloading} onClick={download}>{downloading ? "Downloading..." : "Download DockVision (.cmd)"}</button>}
+    {availability === "unpublished" && <p>The Docker setup download is not published yet.</p>}
+    {availability === "error" && <p>Could not check download availability.</p>}
+    {(availability === "error" || availability === "unpublished") && <button className="btn" onClick={() => setAttempt((value) => value + 1)}>Check download again</button>}
+    {downloadError && <p role="alert">{downloadError}</p>}
+  </>;
+  if (compact) return <section aria-label="Download DockVision">
+    {downloadControls}
+    <p>Requires Docker Desktop running Linux containers. Save the .cmd file in a permanent folder and open it yourself, then return here and connect. It starts the service, not a test. Allow browser local access and approve this PC when asked.</p>
+    <p>Already installed? Start your existing service instead; this download will not overwrite it. Windows readiness is checked separately.</p>
+  </section>;
 
   return <section aria-label="Install or start DockVision">
       <h3>Install or start DockVision</h3>
@@ -31,15 +78,11 @@ export default function DockerInstallHelp() {
       </section>
       <section aria-labelledby="download-setup">
         <h2 id="download-setup">2. Download the Docker configuration</h2>
-        {availability === "loading" && <p>Checking download availability...</p>}
-        {availability === "ready" && <a href="/api/local-execution/compose" download="dockvision-compose.yaml">Download Docker setup</a>}
-        {availability === "unpublished" && <p>The Docker setup download is not published yet. No installation command is available until the release image is published.</p>}
-        {availability === "error" && <p>Could not check download availability. Your existing installation has not been changed.</p>}
-        {(availability === "error" || availability === "unpublished") && <button className="btn" onClick={() => setAttempt((value) => value + 1)}>Check download again</button>}
+        {downloadControls}
       </section>
       {availability === "ready" && <section aria-labelledby="start-setup">
         <h2 id="start-setup">3. Start DockVision once</h2>
-        <p>Save the file as <code>dockvision-compose.yaml</code> in a folder you will keep. Open PowerShell in that folder. For a NEW installation, run:</p>
+        <p>Save <code>dockvision-start.cmd</code> in a permanent folder and open it yourself. It writes the pinned Compose file beside it and runs the guarded setup below. No pasted commands are needed. Windows or browser warnings must be reviewed, not bypassed.</p>
         <pre style={{ overflowX: "auto", whiteSpace: "pre-wrap" }}><code>{START_COMMAND}</code></pre>
         <p>This creates dedicated folders under <code>C:\DockVision\Desktop</code> and starts only the execution service on port 5001. If those folders already contain another installation, or another service uses port 5001, stop and check your existing setup instead. Do not delete disks or stop another service to force setup.</p>
         <p>Later, start Docker Desktop and run only <code>docker compose -f .\dockvision-compose.yaml up -d</code> from the same folder. Keep the downloaded file: it pins the execution release. Do not download a new file to upgrade during active work.</p>

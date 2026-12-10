@@ -50,16 +50,26 @@ The approved-PC connection path remains available in either state.
    stays compact; an unapproved or unreachable PC opens the connection panel.
    Approval is explicit and never starts a test. Browser local-device permission
    is separate from account approval. `/setup` redirects to
-   `/dashboard?connect=1`, opening the panel and its install/start instructions.
+   `/dashboard?connect=1`, opening the popup. The dashboard has one Connect this PC
+   entry point; detailed requirements and commands are under Help. The native modal
+   contains keyboard focus; Escape or Not now dismisses and restores the button.
 2. Existing users should start their existing service and check connection, not
    use this as an upgrade. Never replace another installation's Compose file.
-3. New users download `dockvision-compose.yaml`, keep it in a permanent folder,
-   open PowerShell there, and run the displayed block. It refuses an existing
+3. Select No, download, then Download DockVision (.cmd). Keep `dockvision-start.cmd`
+   in a permanent folder and open it explicitly. This is a batch script, not an
+   `.exe` or a silent installation. Browser and Windows security warnings must be
+   reviewed; do not bypass security policy. It embeds the pinned configuration,
+   writes `dockvision-compose.yaml` beside itself using exclusive file creation,
+   and runs the same guarded PowerShell setup shown in Help. No pasted commands
+   are needed. The public `/api/local-execution/launcher` attachment is disabled
+   with HTTP 503 when no image is published; the old Compose endpoint is retained.
+   It refuses an existing Compose file and an existing
    `C:\DockVision\Desktop` directory, existing DockVision Compose projects,
    occupied API port, unsupported engine or missing download before creating
    new dedicated storage.
    Docker pulls the prebuilt image and starts the local execution service only.
-4. If setup fails, preserve the folders and inspect the error. The daily startup
+4. If setup fails, preserve the folders and inspect the error; this initial-setup
+   launcher refuses reruns over existing files/storage. The daily startup
    command reuses the downloaded configuration; do not delete storage to retry.
    Port conflicts, existing Compose projects or uncertain ownership require
    diagnosis, not forced takeover.
@@ -71,7 +81,7 @@ The approved-PC connection path remains available in either state.
 6. Not now collapses the panel for that account in this tab's session. Refresh
    still checks connectivity without reopening a dismissed prompt. A successful
    explicit sign-in or sign-out clears dismissal; another account does not inherit
-   it. The This PC connection control and navigation's This PC link reopen the
+   it. The Connect this PC control and navigation's This PC link reopen the
    controls, install/start help, retries, and revocation. Approval itself remains
    saved locally, not in this UI dismissal state.
 7. Refresh dashboard readiness after connecting. Existing Windows preparation and

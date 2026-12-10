@@ -46,7 +46,7 @@ test("permission approval replaces token entry, reconnects on refresh and revoke
   await expect(page.getByRole("button", { name: "Start Test Run" })).toBeEnabled({ timeout: 10000 });
   await page.reload();
   await expect(page.getByRole("status")).toContainText("Connected.");
-  await page.getByRole("button", { name: "This PC connection", exact: true }).click();
+  await page.getByRole("button", { name: "Connect this PC", exact: true }).click();
   await page.getByRole("button", { name: "Revoke PC access" }).click();
   await expect(page.getByRole("status")).toContainText("no cancellation was sent");
   await page.reload();
@@ -84,8 +84,8 @@ test("unreachable local service offers a permission retry without token input", 
   await expect(page.getByRole("status")).toContainText("site permissions");
   await expect(page.getByRole("button", { name: "Allow this PC", exact: true })).toHaveCount(0);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Install/start instructions" })).toBeVisible();
-  await page.getByRole("button", { name: "Check connection again" }).click();
+  await expect(page.getByRole("button", { name: "Help" })).toBeVisible();
+  await page.getByRole("button", { name: "Yes, connect" }).click();
   await expect(page.getByRole("status")).toContainText("site permissions");
 });
 
@@ -93,9 +93,10 @@ test("website setup shows published download, safe local startup and no executab
   await page.route("**/api/local-execution/setup", (route) => route.fulfill({ json: { available: true } }));
   const { requests } = await connection(page, { approved: true });
   await page.goto("/setup");
+  await page.getByRole("button", { name: "Help", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\?connect=1$/);
   await expect(page.getByRole("heading", { name: "Install or start DockVision", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Download Docker setup" })).toHaveAttribute("href", "/api/local-execution/compose");
+  await expect(page.getByRole("button", { name: "Download DockVision (.cmd)", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Install or start DockVision", exact: true }).locator("pre")).toContainText("docker compose -f .\\dockvision-compose.yaml up -d");
   await expect(page.getByRole("region", { name: "Install or start DockVision", exact: true }).locator("pre")).toContainText("Test-Path");
   await expect(page.getByRole("region", { name: "Install or start DockVision", exact: true }).locator("pre")).not.toContainText("--build");
@@ -110,8 +111,9 @@ test("unpublished setup never offers a broken download or startup command", asyn
   await page.route("**/api/local-execution/setup", (route) => route.fulfill({ json: { available: false } }));
   await connection(page, { approved: true });
   await page.goto("/setup");
+  await page.getByRole("button", { name: "Help", exact: true }).click();
   await expect(page.getByText("The Docker setup download is not published yet.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Download Docker setup" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Download DockVision (.cmd)", exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Install or start DockVision", exact: true }).locator("pre")).toHaveCount(0);
   await expect(page.getByRole("status")).toContainText("Connected.");
 });
@@ -122,10 +124,11 @@ test("setup availability failure is retryable without changing local approval", 
     ? { json: { available: true } } : { status: 503, json: {} }));
   const { requests } = await connection(page, { approved: true });
   await page.goto("/setup");
+  await page.getByRole("button", { name: "Help", exact: true }).click();
   await expect(page.getByText("Could not check download availability.", { exact: false })).toBeVisible();
   available = true;
   await page.getByRole("button", { name: "Check download again" }).click();
-  await expect(page.getByRole("link", { name: "Download Docker setup" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download DockVision (.cmd)", exact: true })).toBeVisible();
   expect(requests.every((request) => request.method === "GET")).toBe(true);
 });
 
@@ -133,7 +136,7 @@ test("approved sign-in stays compact and connection controls are keyboard access
   const { requests } = await connection(page, { approved: true });
   await page.goto("/dashboard");
   await expect(page.getByRole("status")).toContainText("Connected.");
-  const control = page.getByRole("button", { name: "This PC connection", exact: true });
+  const control = page.getByRole("button", { name: "Connect this PC", exact: true });
   await expect(control).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("button", { name: "Allow this PC", exact: true })).toHaveCount(0);
   await control.focus();
@@ -149,7 +152,7 @@ test("Not now survives refresh, manual reopen works, and another account gets it
   await expect(page.getByRole("heading", { name: "Allow this account to use this PC" })).toBeVisible();
   await page.getByRole("button", { name: "Not now", exact: true }).click();
   await page.reload();
-  const control = page.getByRole("button", { name: "This PC connection", exact: true });
+  const control = page.getByRole("button", { name: "Connect this PC", exact: true });
   await expect(page.getByRole("status")).toHaveText("This PC is not connected.");
   await expect(control).toHaveAttribute("aria-expanded", "false");
   await control.click();
@@ -165,12 +168,12 @@ test("unreachable service recovers on retry without granting approval automatica
   await page.goto("/dashboard");
   await expect(page.getByRole("status")).toContainText("site permissions");
   const { requests } = await connection(page);
-  await page.getByRole("button", { name: "Check connection again" }).click();
+  await page.getByRole("button", { name: "Yes, connect" }).click();
   await expect(page.getByRole("heading", { name: "Allow this account to use this PC" })).toBeVisible();
   expect(requests.every((request) => request.method === "GET")).toBe(true);
   await page.getByRole("button", { name: "Allow this PC", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Connected.");
-  await expect(page.getByRole("button", { name: "This PC connection", exact: true })).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Connect this PC", exact: true })).toHaveAttribute("aria-expanded", "false");
   expect(requests.filter((request) => request.method !== "GET").map((request) => request.url.split("5001")[1])).toEqual(["/api/connection/approve"]);
 });
 
@@ -194,4 +197,43 @@ test("signed-out dashboard does not mount account approval controls", async ({ p
   await page.goto("/dashboard");
   await expect(page).toHaveURL('http://localhost:5175/');
   await expect(page.getByRole("region", { name: "Local Docker connection" })).toHaveCount(0);
+});
+
+test("popup traps keyboard focus, Escape dismisses and restores the dashboard button", async ({ page }) => {
+  await connection(page, { approved: true });
+  await page.goto("/dashboard");
+  await expect(page.getByRole("status")).toContainText("Connected.");
+  const trigger = page.getByRole("button", { name: "Connect this PC", exact: true });
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole("region", { name: "Install or start DockVision", exact: true })).toHaveCount(0);
+  for (let index = 0; index < 12; index++) {
+    await page.keyboard.press("Tab");
+    expect(await dialog.evaluate((node) => node.contains(document.activeElement) || document.activeElement === document.body)).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+});
+
+test("No download offers a user-opened non-exe file and failed download can be retried without approval", async ({ page }) => {
+  const { requests } = await connection(page);
+  await page.route("**/api/local-execution/setup", (route) => route.fulfill({ json: { available: true } }));
+  let fail = true;
+  await page.route("**/api/local-execution/launcher", (route) => route.fulfill(fail
+    ? { status: 503, json: {} }
+    : { contentType: "application/octet-stream", body: "@echo off\r\nrem fixture only\r\n" }));
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "No, download", exact: true }).click();
+  const downloadButton = page.getByRole("button", { name: "Download DockVision (.cmd)", exact: true });
+  await downloadButton.click();
+  await expect(page.getByRole("alert")).toHaveText("Could not download setup. Please try again.");
+  fail = false;
+  const downloading = page.waitForEvent("download");
+  await downloadButton.click();
+  expect((await downloading).suggestedFilename()).toBe("dockvision-start.cmd");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(requests.every((request) => request.method === "GET")).toBe(true);
 });

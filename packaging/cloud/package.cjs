@@ -6,6 +6,7 @@ const SOURCE_FILES = [
   "server/package.json", "server/app.js", "server/startup.js",
   "server/cloud/app.js", "server/cloud/config.js", "server/cloud/index.js",
   "server/cloud/desktopSetup.js",
+  "client/src/lib/dockerSetupCommand.mjs",
   "server/cloud/devices.js",
   "server/lib/localExecutionTicket.js",
   "server/cloud/commands.js", "server/lib/remoteCommand.js", "server/lib/launchRequest.js",
